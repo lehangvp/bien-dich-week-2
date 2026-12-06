@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Serif:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=3">
 </head>
 <body>
 <div id="demoBanner" class="demo-banner hidden">Chế độ chạy thử: dữ liệu chỉ lưu trên trình duyệt này, chấm bằng thuật toán tự động.</div>
@@ -139,15 +139,15 @@
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="js/config.js"></script>
-<script src="js/exam-data.js"></script>
+<script src="js/config.js?v=3"></script>
+<script src="js/exam-data.js?v=3"></script>
 <script>
   /* Đáp án thử chỉ tải khi CHƯA nối máy chủ */
-  if (!window.APP_CONFIG.API_URL) document.write('<script src="js/demo-key.js"><\/script>');
+  if (!window.APP_CONFIG.API_URL) document.write('<script src="js/demo-key.js?v=3"><\/script>');
 </script>
-<script src="js/grader.js"></script>
-<script src="js/api.js"></script>
-<script src="js/common.js"></script>
-<script src="js/student.js"></script>
+<script src="js/grader.js?v=3"></script>
+<script src="js/api.js?v=3"></script>
+<script src="js/common.js?v=3"></script>
+<script src="js/student.js?v=3"></script>
 </body>
 </html>
