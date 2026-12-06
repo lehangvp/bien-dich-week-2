@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Serif:wght@400;600&display=swap" rel="stylesheet">
+<style>
+{{CSS}}
+.hubtabs{display:flex;gap:6px;flex-wrap:wrap}
+.hubtabs .tab{padding:7px 14px}
+.applist{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.appcard{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px}
+.appcard h3{margin:0 0 4px}
+.keyrow{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+@media (max-width:640px){.keyrow{grid-template-columns:1fr}}
+.okline{color:var(--ok);font-weight:600}
+</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <div class="logo">GV</div>
+    <div><div class="t1">Trang Giảng viên – GV Hub</div><div class="t2">ThS. Nguyễn Hải Việt · Kết quả các ứng dụng luyện tập</div></div>
+    <div class="spacer"></div>
+    <button class="btn sm ghost hidden" id="btnLogout">Đăng xuất</button>
+  </div>
+</header>
+
+<main id="login" class="wrap narrow">
+  <div class="card">
+    <h1>Đăng nhập</h1>
+    <form id="loginForm">
+      <div class="field"><label for="pw">Mật khẩu</label><input type="password" id="pw" autocomplete="current-password"></div>
+      <div id="loginErr" class="err"></div>
+      <button class="btn block" type="submit" id="btnLogin">Vào trang quản lý</button>
+    </form>
+  </div>
+</main>
+
+<main id="dash" class="wrap stack hidden">
+  <div class="row">
+    <div class="hubtabs" id="hubTabs">
+      <button class="tab on" data-p="pSubs">Bài nộp</button>
+      <button class="tab" data-p="pApps">Ứng dụng</button>
+      <button class="tab" data-p="pSet">Cài đặt chấm AI</button>
+    </div>
+    <div class="spacer"></div>
+    <div style="min-width:240px"><select id="appSel" aria-label="Chọn ứng dụng"></select></div>
+  </div>
+
+  <!-- BÀI NỘP -->
+  <section id="pSubs" class="stack">
+    <div class="stats" id="stats"></div>
+    <div class="card">
+      <div class="row" style="margin-bottom:12px">
+        <h2 style="margin:0" id="subsTitle">Bài nộp</h2><div class="spacer"></div>
+        <button class="btn sm ghost" id="btnReload">↻ Tải lại</button>
+        <button class="btn sm ghost" id="btnCsv">⬇ Xuất Excel (CSV)</button>
+        <button class="btn sm ghost" id="btnRubric">Tiêu chí chấm</button>
+      </div>
+      <div class="filters">
+        <div><label for="q">Tìm (họ tên / mã SV)</label><input type="text" id="q" placeholder="Nhập để lọc…"></div>
+        <div><label for="fClass">Lớp + Khoá</label><select id="fClass"></select></div>
+        <div><label for="fStatus">Kết quả</label><select id="fStatus"><option value="">Tất cả</option><option value="pass">Đạt</option><option value="fail">Chưa đạt</option><option value="flag">Có vi phạm</option></select></div>
+        <div><label for="fView">Hiển thị</label><select id="fView"><option value="all">Mọi lần làm</option><option value="latest">Lần mới nhất của mỗi SV</option><option value="best">Lần điểm cao nhất của mỗi SV</option></select></div>
+        <div class="muted small" id="countLine" style="padding-bottom:10px"></div>
+      </div>
+      <div class="tablewrap" style="margin-top:12px">
+        <table id="tbl"><thead><tr>
+          <th class="sort" data-k="stt">STT</th><th class="sort" data-k="name">Họ và tên</th><th class="sort" data-k="studentId">Mã SV</th>
+          <th class="sort" data-k="dob">Ngày sinh</th><th class="sort" data-k="classCourse">Lớp + Khoá</th><th class="sort num" data-k="attemptNo">Lần</th>
+          <th class="sort" data-k="submittedAt">Nộp lúc</th><th class="sort num" data-k="durationMin">Phút</th><th class="sort num" data-k="leaves">Rời trang</th>
+          <th class="sort num" data-k="finalScore">Điểm</th><th class="sort" data-k="passed">Kết quả</th>
+        </tr></thead><tbody></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ỨNG DỤNG -->
+  <section id="pApps" class="stack hidden">
+    <div class="card">
+      <h2>Các ứng dụng đang gửi bài về Hub này</h2>
+      <p class="muted small">Mỗi ứng dụng có một trang tính riêng trong Google Sheet kết quả. Ứng dụng mới: nhận tệp <code>.json</code> từ Claude rồi bấm “Thêm ứng dụng”.</p>
+      <div class="applist" id="appList"></div>
+      <div class="row" style="margin-top:14px">
+        <label class="btn ghost" style="margin:0">⬆ Thêm ứng dụng (.json)<input type="file" id="appFile" accept=".json,application/json" hidden></label>
+        <a class="btn ghost" id="sheetLink" target="_blank" rel="noopener">Mở Google Sheet kết quả</a>
+      </div>
+      <p class="muted small" style="margin-top:12px">Địa chỉ Hub (dán vào <code>API_URL</code> của các web trên GitHub): <br><code id="hubUrl"></code></p>
+    </div>
+  </section>
+
+  <!-- CÀI ĐẶT -->
+  <section id="pSet" class="stack hidden">
+    <div class="card">
+      <h2>Chấm bài bằng AI</h2>
+      <p class="muted small">Khoá được lưu trong cài đặt bí mật của Apps Script, không hiển thị đầy đủ và không ai ngoài bạn đọc được. Để trống ô nào thì giữ nguyên giá trị cũ.</p>
+      <div class="field"><label for="sProv">Dùng AI nào để chấm (ưu tiên)</label>
+        <select id="sProv"><option value="claude">Claude (Anthropic)</option><option value="openai">OpenAI (ChatGPT)</option><option value="gemini">Gemini (Google)</option></select>
+        <div class="muted small">Nếu AI ưu tiên lỗi, hệ thống tự chuyển sang AI khác có khoá; không có AI nào thì chấm bằng thuật toán.</div></div>
+      <div class="keyrow">
+        <div class="field"><label for="sClaude">Khoá Claude API <span class="muted" id="mClaude"></span></label><input type="password" id="sClaude" placeholder="sk-ant-…" autocomplete="off"></div>
+        <div class="field"><label for="sClaudeM">Model Claude</label><input type="text" id="sClaudeM"></div>
+        <div class="field"><label for="sOpenai">Khoá OpenAI API <span class="muted" id="mOpenai"></span></label><input type="password" id="sOpenai" placeholder="sk-…" autocomplete="off"></div>
+        <div class="field"><label for="sOpenaiM">Model OpenAI</label><input type="text" id="sOpenaiM"></div>
+        <div class="field"><label for="sGemini">Khoá Gemini API (tuỳ chọn) <span class="muted" id="mGemini"></span></label><input type="password" id="sGemini" placeholder="AIza…" autocomplete="off"></div>
+        <div class="field"><label for="sGeminiM">Model Gemini</label><input type="text" id="sGeminiM"></div>
+      </div>
+      <div class="row">
+        <button class="btn" id="btnSaveSet">Lưu cài đặt</button>
+        <button class="btn ghost" id="btnTestAI">Kiểm tra kết nối AI</button>
+        <span id="setMsg" class="small"></span>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Đổi mật khẩu trang giảng viên</h2>
+      <div class="grid2"><div class="field"><label for="sNewPw">Mật khẩu mới (ít nhất 6 ký tự)</label><input type="password" id="sNewPw" autocomplete="new-password"></div></div>
+      <button class="btn ghost" id="btnPw">Đổi mật khẩu</button>
+    </div>
+  </section>
+</main>
+
+<div class="modal wide hidden" id="mDetail"><div class="box" id="detailBox"></div></div>
+<div class="modal wide hidden" id="mRubric"><div class="box" id="rubricBox"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script>
+window.APP_CONFIG = { PASS_MARK: 7, DURATION_MIN: 90 };
+window.EXAM = null;
+</script>
+<script>
+{{GRADER}}
+</script>
+<script>
+{{COMMON}}
+</script>
+<script>
+{{DASH}}
+</script>
+</body>
+</html>

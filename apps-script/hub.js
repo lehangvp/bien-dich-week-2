@@ -1,0 +1,344 @@
+/* =====================================================================
+   TRANG GIẢNG VIÊN TRUNG TÂM (GV HUB) – Google Apps Script
+   • Mở URL Web App  → trang quản lý của giảng viên (đăng nhập bằng mật khẩu)
+   • Các web trên GitHub gửi bài về đây (POST) → lưu Google Sheet + chấm bằng AI
+   • Một Hub dùng chung cho nhiều ứng dụng (mỗi ứng dụng một trang tính riêng)
+   Không cần cấu hình gì trong code: khoá AI, mật khẩu… nhập ở mục "Cài đặt".
+   ===================================================================== */
+
+var DEFAULT_PASSWORD = "__HUB_PASSWORD__"; /* thay khi build, lấy từ private/hub-config.json */
+var SES_SHEET = "_PhienLamBai", APPS_SHEET = "_UngDung";
+var COLS = ["id", "submittedAt", "startedAt", "durationMin", "late", "attemptNo", "name", "dob", "studentId", "classCourse", "stt",
+  "leaves", "autoSubmitted", "autoReason", "machineScore", "method", "teacherScore", "finalScore", "passed", "teacherComment", "events", "answers", "grading"];
+var HEAD_VI = ["ID", "Nộp lúc", "Bắt đầu", "Số phút", "Quá giờ", "Lần làm", "Họ và tên", "Ngày sinh", "Mã SV", "Lớp + Khoá", "STT",
+  "Rời trang", "Tự nộp", "Lý do tự nộp", "Điểm máy", "Cách chấm", "Điểm GV", "Điểm cuối", "Đạt", "Nhận xét GV", "Nhật ký (JSON)", "Bài làm (JSON)", "Chấm chi tiết (JSON)"];
+var DEFAULT_MODELS = { claude: "claude-sonnet-5-5", openai: "gpt-4.1-mini", gemini: "gemini-2.5-flash" };
+
+/* ===================== TRANG GIẢNG VIÊN ===================== */
+function doGet() {
+  return HtmlService.createHtmlOutput(DASHBOARD_HTML)
+    .setTitle("Trang Giảng viên – GV Hub")
+    .addMetaTag("viewport", "width=device-width, initial-scale=1")
+    .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
+}
+
+/* ===================== API CHO CÁC WEB SINH VIÊN ===================== */
+function doPost(e) {
+  try {
+    var req = JSON.parse(e.postData.contents || "{}");
+    var app = getApp_(req.appId), a = req.action, data;
+    if (a === "start") data = start_(app, req);
+    else if (a === "submit") data = submit_(app, req);
+    else if (a === "history") data = history_(app, req);
+    else if (a === "ping") data = { ok: true, app: app.id };
+    else throw new Error("Hành động không hợp lệ");
+    return out_({ ok: true, data: data });
+  } catch (err) {
+    return out_({ ok: false, error: String(err && err.message || err) });
+  }
+}
+function out_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+/* ===================== CÀI ĐẶT & ĐĂNG NHẬP ===================== */
+function props_() { return PropertiesService.getScriptProperties(); }
+function auth_(pw) {
+  var real = props_().getProperty("HUB_PASSWORD") || DEFAULT_PASSWORD;
+  if (String(pw || "") !== real) { Utilities.sleep(800); throw new Error("Sai mật khẩu"); }
+}
+function ss_() {
+  var p = props_(), id = p.getProperty("SS_ID"), ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create("GV Hub – Kết quả các ứng dụng");
+    p.setProperty("SS_ID", ss.getId());
+  }
+  return ss;
+}
+function sheet_(name, head) {
+  var ss = ss_(), sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.getRange(1, 1, 1, head.length).setValues([head]).setFontWeight("bold").setBackground("#14213d").setFontColor("#ffffff");
+    sh.setFrozenRows(1);
+    var first = ss.getSheetByName("Sheet1") || ss.getSheetByName("Trang tính1");
+    if (first && first.getLastRow() === 0 && ss.getSheets().length > 1) ss.deleteSheet(first);
+  }
+  return sh;
+}
+
+function hub_login(pw) {
+  auth_(pw);
+  return { apps: listApps_().map(function (a) {
+    var sh = ss_().getSheetByName(a.id);
+    return { id: a.id, name: a.name, url: a.url || "", type: a.type, count: sh ? Math.max(0, sh.getLastRow() - 1) : 0, builtin: !!a.builtin };
+  }), settings: hub_getSettings(pw) };
+}
+function mask_(k) { return k ? k.slice(0, 6) + "…" + k.slice(-4) : ""; }
+function hub_getSettings(pw) {
+  auth_(pw);
+  var p = props_();
+  return { provider: p.getProperty("AI_PROVIDER") || "claude",
+    claudeKey: mask_(p.getProperty("CLAUDE_KEY")), openaiKey: mask_(p.getProperty("OPENAI_KEY")), geminiKey: mask_(p.getProperty("GEMINI_KEY")),
+    claudeModel: p.getProperty("CLAUDE_MODEL") || DEFAULT_MODELS.claude, openaiModel: p.getProperty("OPENAI_MODEL") || DEFAULT_MODELS.openai,
+    geminiModel: p.getProperty("GEMINI_MODEL") || DEFAULT_MODELS.gemini, sheetUrl: ss_().getUrl(),
+    webAppUrl: ScriptApp.getService().getUrl() };
+}
+function hub_saveSettings(pw, s) {
+  auth_(pw);
+  var p = props_();
+  if (s.provider) p.setProperty("AI_PROVIDER", String(s.provider));
+  [["claudeKey", "CLAUDE_KEY"], ["openaiKey", "OPENAI_KEY"], ["geminiKey", "GEMINI_KEY"], ["claudeModel", "CLAUDE_MODEL"], ["openaiModel", "OPENAI_MODEL"], ["geminiModel", "GEMINI_MODEL"]]
+    .forEach(function (f) { var v = String(s[f[0]] || "").trim(); if (v) p.setProperty(f[1], v); });
+  (s.clear || []).forEach(function (k) { p.deleteProperty({ claude: "CLAUDE_KEY", openai: "OPENAI_KEY", gemini: "GEMINI_KEY" }[k]); });
+  if (s.newPassword) {
+    if (String(s.newPassword).length < 6) throw new Error("Mật khẩu mới phải từ 6 ký tự");
+    p.setProperty("HUB_PASSWORD", String(s.newPassword));
+  }
+  return hub_getSettings(s.newPassword || pw);
+}
+function hub_testAI(pw) {
+  auth_(pw);
+  var t0 = Date.now();
+  var r = callAI_('Trả về JSON {"ok":true,"msg":"Xin chào"}');
+  return { provider: r.provider, ms: Date.now() - t0, reply: r.json };
+}
+
+/* ===================== DANH SÁCH ỨNG DỤNG ===================== */
+function listApps_() {
+  var list = Object.keys(BUILTIN_APPS).map(function (k) { var a = BUILTIN_APPS[k]; a.builtin = true; return a; });
+  var sh = ss_().getSheetByName(APPS_SHEET);
+  if (sh) sh.getDataRange().getValues().slice(1).forEach(function (r) {
+    try { var a = JSON.parse(r[1]); list = list.filter(function (x) { return x.id !== a.id; }); list.push(a); } catch (e) {}
+  });
+  return list;
+}
+function getApp_(id) {
+  var apps = listApps_();
+  if (!id) return apps[0];
+  var a = apps.filter(function (x) { return x.id === id; })[0];
+  if (!a) throw new Error("Không có ứng dụng " + id + " trên Hub");
+  return a;
+}
+function hub_saveApp(pw, json) {
+  auth_(pw);
+  var a = typeof json === "string" ? JSON.parse(json) : json;
+  if (!a.id || !a.name || !a.exam || !a.key) throw new Error("Tệp ứng dụng thiếu id / name / exam / key");
+  a.type = a.type || "translation";
+  var sh = sheet_(APPS_SHEET, ["id", "json"]), v = sh.getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) if (v[i][0] === a.id) { sh.getRange(i + 1, 2).setValue(JSON.stringify(a)); return true; }
+  sh.appendRow([a.id, JSON.stringify(a)]);
+  return true;
+}
+
+/* ===================== NGHIỆP VỤ BÀI LÀM ===================== */
+function clean_(s, max) { return String(s == null ? "" : s).slice(0, max || 200); }
+function cleanStudent_(s) {
+  s = s || {};
+  var st = { name: clean_(s.name, 80).trim(), dob: clean_(s.dob, 10), studentId: clean_(s.studentId, 30).trim().toUpperCase(),
+    classCourse: clean_(s.classCourse, 60).trim(), stt: clean_(s.stt, 3) };
+  if (!st.name || !st.dob || !st.studentId || !st.classCourse || !st.stt) throw new Error("Thiếu thông tin sinh viên");
+  return st;
+}
+function subSheet_(app) { var sh = sheet_(app.id, HEAD_VI); return sh; }
+
+function start_(app, req) {
+  var st = cleanStudent_(req.student);
+  var id = Utilities.getUuid(), now = new Date().toISOString();
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { var ses = sheet_(SES_SHEET, ["sessionId", "appId", "studentId", "name", "startedAt", "used"]), row = ses.getLastRow() + 1;
+    ses.getRange(row, 1, 1, 6).setNumberFormat("@").setValues([[id, app.id, st.studentId, st.name, now, ""]]); }
+  finally { lock.releaseLock(); }
+  var prev = all_(app).filter(function (r) { return r.student.studentId === st.studentId; });
+  return { sessionId: id, startedAt: now, attemptNo: prev.length + 1, passedBefore: prev.some(function (r) { return r.passed; }) };
+}
+
+function submit_(app, req) {
+  var st = cleanStudent_(req.student), answers = {};
+  app.exam.texts.forEach(function (t) { t.segments.forEach(function (s) { answers[s.id] = clean_((req.answers || {})[s.id], 6000); }); });
+  var startedAt = clean_(req.startedAt, 40), sesRow = 0;
+  var ses = sheet_(SES_SHEET, ["sessionId", "appId", "studentId", "name", "startedAt", "used"]), sv = ses.getDataRange().getValues();
+  for (var i = 1; i < sv.length; i++) if (sv[i][0] === req.sessionId) {
+    startedAt = sv[i][4]; sesRow = i + 1;
+    if (sv[i][5]) throw new Error("Phiên làm bài này đã được nộp trước đó"); break;
+  }
+  var now = new Date(), dur = Math.round((now - new Date(startedAt)) / 6000) / 10;
+  if (isNaN(dur)) dur = Number(req.clientDurationMin) || 0;
+
+  var grading = gradeTranslation_(app, answers);
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try {
+    var prev = all_(app).filter(function (r) { return r.student.studentId === st.studentId; });
+    var rec = { id: Utilities.getUuid(), submittedAt: now.toISOString(), startedAt: startedAt, durationMin: dur, late: dur > (app.durationMin || 90) + 2,
+      attemptNo: prev.length + 1, student: st, leaves: Number(req.leaves) || 0, autoSubmitted: !!req.autoSubmitted, autoReason: clean_(req.autoReason, 120),
+      grading: grading, teacherScore: "", teacherComment: "", events: (req.events || []).slice(-300), answers: answers };
+    finalOf_(app, rec); write_(app, rec, 0);
+    if (sesRow) ses.getRange(sesRow, 6).setValue(rec.submittedAt);
+  } finally { lock.releaseLock(); }
+  return withKey_(app, rec, prev.concat([rec]));
+}
+
+function history_(app, req) {
+  var id = clean_(req.studentId, 30).trim().toUpperCase(), dob = clean_(req.dob, 10);
+  var list = all_(app).filter(function (r) { return r.student.studentId === id && r.student.dob === dob; });
+  return list.map(function (r) { return withKey_(app, r, list); }).reverse();
+}
+function withKey_(app, r, list) {
+  if (app.showKeyOnlyWhenPassed === false || list.some(function (x) { return x.passed; })) r.key = app.key;
+  return r;
+}
+function finalOf_(app, r) {
+  var s = (r.teacherScore !== "" && r.teacherScore != null) ? Number(r.teacherScore) : Number(r.grading.total);
+  r.finalScore = Math.round(s * 10) / 10; r.passed = r.finalScore >= (app.passMark || 7); return r;
+}
+
+function toRow_(r) {
+  return [r.id, r.submittedAt, r.startedAt, r.durationMin, r.late ? "1" : "", r.attemptNo, r.student.name, r.student.dob, r.student.studentId, r.student.classCourse, r.student.stt,
+    r.leaves, r.autoSubmitted ? "1" : "", r.autoReason, r.grading.total, r.grading.method, r.teacherScore, r.finalScore, r.passed ? "Đạt" : "Chưa đạt", r.teacherComment,
+    JSON.stringify(r.events || []), JSON.stringify(r.answers || {}), JSON.stringify(r.grading)].map(String);
+}
+function fromRow_(app, v) {
+  var o = {}; COLS.forEach(function (c, i) { o[c] = v[i]; });
+  function j(s, d) { try { return JSON.parse(s); } catch (e) { return d; } }
+  var r = { id: String(o.id), submittedAt: String(o.submittedAt), startedAt: String(o.startedAt), durationMin: Number(o.durationMin), late: !!o.late,
+    attemptNo: Number(o.attemptNo), student: { name: String(o.name), dob: String(o.dob), studentId: String(o.studentId), classCourse: String(o.classCourse), stt: String(o.stt) },
+    leaves: Number(o.leaves) || 0, autoSubmitted: !!o.autoSubmitted, autoReason: String(o.autoReason), teacherScore: o.teacherScore === "" ? "" : Number(o.teacherScore),
+    teacherComment: String(o.teacherComment || ""), events: j(o.events, []), answers: j(o.answers, {}), grading: j(o.grading, { total: Number(o.machineScore), texts: [] }) };
+  return finalOf_(app, r);
+}
+function all_(app) {
+  var v = subSheet_(app).getDataRange().getValues(), out = [];
+  for (var i = 1; i < v.length; i++) if (v[i][0]) out.push(fromRow_(app, v[i]));
+  return out;
+}
+function find_(app, id) {
+  var v = subSheet_(app).getDataRange().getValues();
+  for (var i = 1; i < v.length; i++) if (String(v[i][0]) === String(id)) return { row: i + 1, rec: fromRow_(app, v[i]) };
+  throw new Error("Không tìm thấy bài nộp");
+}
+function write_(app, r, row) {
+  var sh = subSheet_(app); row = row || sh.getLastRow() + 1;
+  sh.getRange(row, 1, 1, COLS.length).setNumberFormat("@").setValues([toRow_(r)]);
+}
+
+/* ---- các hàm trang GV gọi ---- */
+function hub_list(pw, appId) { auth_(pw); var app = getApp_(appId); return all_(app).map(function (r) { delete r.answers; return r; }).reverse(); }
+function hub_detail(pw, appId, id) {
+  auth_(pw); var app = getApp_(appId), r = find_(app, id).rec;
+  r.key = app.key; r.exam = app.exam; r.passMark = app.passMark || 7; r.durationMin = r.durationMin; return r;
+}
+function hub_update(pw, appId, id, score, comment) {
+  auth_(pw); var app = getApp_(appId);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try {
+    var f = find_(app, id), r = f.rec;
+    r.teacherScore = (score === "" || score == null) ? "" : Math.max(0, Math.min(10, Math.round(Number(score) * 10) / 10));
+    r.teacherComment = clean_(comment, 2000); finalOf_(app, r); write_(app, r, f.row);
+  } finally { lock.releaseLock(); }
+  return true;
+}
+function hub_delete(pw, appId, id) {
+  auth_(pw); var app = getApp_(appId);
+  var lock = LockService.getScriptLock(); lock.waitLock(20000);
+  try { var f = find_(app, id); subSheet_(app).deleteRow(f.row); } finally { lock.releaseLock(); }
+  return true;
+}
+function hub_appMeta(pw, appId) { auth_(pw); var a = getApp_(appId); return { id: a.id, name: a.name, url: a.url, exam: a.exam, passMark: a.passMark || 7, durationMin: a.durationMin || 90 }; }
+
+/* ===================== GỌI AI ===================== */
+function callAI_(prompt) {
+  var p = props_(), pref = p.getProperty("AI_PROVIDER") || "claude";
+  var order = [pref].concat(["claude", "openai", "gemini"].filter(function (x) { return x !== pref; }));
+  var keys = { claude: p.getProperty("CLAUDE_KEY"), openai: p.getProperty("OPENAI_KEY"), gemini: p.getProperty("GEMINI_KEY") };
+  var errs = [];
+  for (var i = 0; i < order.length; i++) {
+    var prov = order[i]; if (!keys[prov]) continue;
+    try { return { provider: prov, json: parseJson_(fetchAI_(prov, keys[prov], p.getProperty(prov.toUpperCase() + "_MODEL") || DEFAULT_MODELS[prov], prompt)) }; }
+    catch (e) { errs.push(prov + ": " + e.message); }
+  }
+  throw new Error(errs.length ? errs.join(" | ") : "Chưa nhập khoá AI nào trong Cài đặt");
+}
+function parseJson_(txt) {
+  txt = String(txt).replace(/```json|```/g, "");
+  var a = txt.indexOf("{"), b = txt.lastIndexOf("}");
+  return JSON.parse(txt.slice(a, b + 1));
+}
+function fetchAI_(prov, key, model, prompt) {
+  var url, opt = { method: "post", contentType: "application/json", muteHttpExceptions: true };
+  if (prov === "claude") {
+    url = "https://api.anthropic.com/v1/messages";
+    opt.headers = { "x-api-key": key, "anthropic-version": "2023-06-01" };
+    opt.payload = JSON.stringify({ model: model, max_tokens: 4000, temperature: 0.2,
+      system: "Bạn là giảng viên chấm bài dịch. Chỉ trả lời bằng một đối tượng JSON hợp lệ, không thêm chữ nào khác.",
+      messages: [{ role: "user", content: prompt }] });
+  } else if (prov === "openai") {
+    url = "https://api.openai.com/v1/chat/completions";
+    opt.headers = { Authorization: "Bearer " + key };
+    opt.payload = JSON.stringify({ model: model, temperature: 0.2, response_format: { type: "json_object" },
+      messages: [{ role: "system", content: "Bạn là giảng viên chấm bài dịch. Chỉ trả lời bằng JSON." }, { role: "user", content: prompt }] });
+  } else {
+    url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
+    opt.payload = JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } });
+  }
+  var resp, tries = 0;
+  while (true) {
+    resp = UrlFetchApp.fetch(url, opt);
+    var code = resp.getResponseCode();
+    if (code === 200) break;
+    if ((code === 429 || code === 529 || code >= 500) && ++tries < 3) { Utilities.sleep(3000 * tries); continue; }
+    throw new Error("HTTP " + code + " " + resp.getContentText().slice(0, 200));
+  }
+  var j = JSON.parse(resp.getContentText());
+  if (prov === "claude") return j.content.map(function (c) { return c.text || ""; }).join("");
+  if (prov === "openai") return j.choices[0].message.content;
+  return j.candidates[0].content.parts.map(function (x) { return x.text || ""; }).join("");
+}
+
+/* ===================== CHẤM BÀI DỊCH ===================== */
+function gradeTranslation_(app, answers) {
+  var heur = Grader.gradeHeuristic(app.exam, app.key, answers);
+  var p = props_();
+  if (!p.getProperty("CLAUDE_KEY") && !p.getProperty("OPENAI_KEY") && !p.getProperty("GEMINI_KEY")) return heur;
+  var used = [], allAi = true;
+  var texts = app.exam.texts.map(function (t, i) {
+    var filled = t.segments.filter(function (s) { return String(answers[s.id] || "").trim(); }).length;
+    if (!filled) { allAi = false; return heur.texts[i]; }
+    try { var r = gradeText_(app, t, answers); used.push(r.provider); return r; }
+    catch (e) { Logger.log("AI lỗi: " + e); allAi = false; var h = heur.texts[i]; h.feedback = h.feedback.concat(["(Chấm dự phòng bằng thuật toán do AI tạm thời không phản hồi.)"]); return h; }
+  });
+  return Grader.finalize(texts, allAi ? "ai:" + (used[0] || "") : "auto");
+}
+
+function gradeText_(app, t, answers) {
+  var rub = Grader.RUBRIC.map(function (c) {
+    return "### " + c.key + " – " + c.name + "\n" + Grader.BANDS.map(function (b) { return "- " + b.name + " (" + b.min.toFixed(1) + "–" + b.max.toFixed(1) + "): " + c.bands[b.key]; }).join("\n");
+  }).join("\n\n");
+  var segs = t.segments.map(function (s) {
+    return "[" + s.id + "]\nNGUỒN: " + (s.heading ? s.heading + "\n" : "") + s.text + "\nĐÁP ÁN THAM KHẢO: " + (app.key[s.id] || "") +
+      "\nBẢN DỊCH SV: " + (String(answers[s.id] || "").trim() || "(BỎ TRỐNG)");
+  }).join("\n\n");
+  var dirTxt = t.direction === "vi-en" ? "tiếng Việt sang tiếng Anh" : "tiếng Anh sang tiếng Việt";
+  var prompt = [
+    "Bạn là giảng viên chấm bài biên dịch " + dirTxt + " của sinh viên đại học ngành Ngôn ngữ Anh. Chấm nghiêm túc, công bằng, đúng tiêu chí.",
+    "QUY TẮC:",
+    "- Chấm 5 tiêu chí, mỗi tiêu chí một điểm từ 1.0 đến 10.0 (một chữ số thập phân), chọn đúng khung điểm theo mô tả mức độ bên dưới.",
+    "- Đáp án tham khảo dùng dấu \"/\" và ngoặc đơn để ghi các phương án chấp nhận được. Chấp nhận mọi bản dịch đúng nghĩa, tự nhiên dù khác đáp án.",
+    "- Đoạn bỏ trống = bỏ ý: trừ mạnh Accuracy và Shifts/Omissions, tỉ lệ với phần bỏ trống.",
+    "- Sai số liệu, năm, tên riêng, thuật ngữ chuyên ngành là lỗi chính xác. Đổi đơn vị đo (dặm/feet → km/m) đúng hoặc giữ nguyên đơn vị gốc đều được.",
+    "- Nếu bản dịch có dấu hiệu dịch máy (văn phong máy, sai ngữ cảnh kiểu Google Translate) hoặc chép văn bản nguồn, chấm theo mức Trung bình/Kém của Accuracy.",
+    "- Viết nhận xét bằng tiếng Việt, cụ thể, có dẫn ví dụ lỗi và gợi ý sửa ngắn gọn.",
+    "", "TIÊU CHÍ (Mẫu 8-TNN):", rub, "", "BÀI LÀM (" + t.title + "):", segs, "",
+    'Trả về DUY NHẤT JSON đúng cấu trúc: {"criteria":{"accuracy":{"score":0,"comment":""},"choice":{"score":0,"comment":""},"register":{"score":0,"comment":""},"grammar":{"score":0,"comment":""},"shifts":{"score":0,"comment":""}},' +
+    '"feedback":["2–4 nhận xét tổng quát"],"notes":{"<mã đoạn>":"lỗi chính và gợi ý sửa (chỉ ghi cho đoạn có lỗi đáng kể, tối đa 2 câu)"}}'
+  ].join("\n");
+  var res = callAI_(prompt), o = res.json, crit = {};
+  Grader.RUBRIC.forEach(function (c) {
+    var v = o.criteria && o.criteria[c.key]; var sc = Number(v && v.score);
+    if (isNaN(sc)) throw new Error("Thiếu điểm tiêu chí " + c.key);
+    sc = Math.max(1, Math.min(10, Math.round(sc * 10) / 10));
+    crit[c.key] = { score: sc, comment: String(v.comment || "").slice(0, 600) };
+  });
+  var tot = Grader.r1((crit.accuracy.score + crit.choice.score + crit.register.score + crit.grammar.score + crit.shifts.score) / 5);
+  var notes = {}; Object.keys(o.notes || {}).forEach(function (k) { if (/^T\d-\d\d$/.test(k)) notes[k] = String(o.notes[k]).slice(0, 400); });
+  return { id: t.id, title: t.title, criteria: crit, total: tot, band: Grader.bandOf(tot).name, provider: res.provider,
+    feedback: (o.feedback || []).slice(0, 5).map(function (x) { return String(x).slice(0, 400); }), notes: notes, method: "ai" };
+}

@@ -67,6 +67,10 @@
 <div id="toast" class="toast hidden"></div>
 
 <script src="js/config.js"></script>
+<script>
+  /* Đã nối GV Hub → chuyển thẳng sang Trang Giảng viên trên Google Apps Script */
+  if (window.APP_CONFIG.API_URL) location.replace(window.APP_CONFIG.API_URL);
+</script>
 <script src="js/exam-data.js"></script>
 <script>if (!window.APP_CONFIG.API_URL) document.write('<script src="js/demo-key.js"><\/script>');</script>
 <script src="js/grader.js"></script>

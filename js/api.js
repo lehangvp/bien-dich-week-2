@@ -10,7 +10,7 @@ window.API = (function () {
 
   /* ---------- máy chủ ---------- */
   function call(action, data) {
-    var body = JSON.stringify(Object.assign({ action: action }, data || {}));
+    var body = JSON.stringify(Object.assign({ action: action, appId: window.EXAM && window.EXAM.id }, data || {}));
     return fetch(C.API_URL, { method: "POST", body: body, headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow" })
       .then(function (r) { return r.json(); })
       .then(function (j) { if (!j.ok) throw new Error(j.error || "Lỗi máy chủ"); return j.data; });

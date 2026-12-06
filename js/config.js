@@ -2,9 +2,8 @@
    CẤU HÌNH – giảng viên chỉ cần sửa file này.
    ========================================================= */
 window.APP_CONFIG = {
-  /* Dán URL Web App của Google Apps Script vào đây (kết thúc bằng /exec).
-     Để trống "" = CHẾ ĐỘ CHẠY THỬ: dữ liệu chỉ lưu trên trình duyệt đang dùng,
-     chấm bằng thuật toán tự động, đáp án nằm trong js/demo-key.js. */
+  /* URL của Trang GV Hub (Google Apps Script Web App, kết thúc bằng /exec).
+     Để trống "" = chế độ chạy thử (chỉ lưu trên trình duyệt, không có đáp án). */
   API_URL: "",
 
   DURATION_MIN: 90,          // thời gian làm bài (phút)

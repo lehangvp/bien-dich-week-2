@@ -1,4 +1,4 @@
-global.window={};require('../js/exam-data.js');require('../js/demo-key.js');const G=require('../js/grader.js')||window.Grader;
+global.window={};require('../js/exam-data.js');require('../private/w2-geography.key.js');const G=require('../js/grader.js')||window.Grader;
 const g=window.Grader, E=window.EXAM, K=window.ANSWER_KEY;
 const clean=s=>s.replace(/\([^)]*\)/g,'').replace(/\s*\/\s*[^\s,.;]+(\s[a-z]+)?/g,'');
 const all={}, half={}, mine={};

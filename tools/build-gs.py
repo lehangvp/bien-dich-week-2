@@ -1,19 +1,50 @@
 #!/usr/bin/env python3
-"""Ghép server.js + đề + đáp án + bộ chấm thành 1 file apps-script/Code.gs.
-Chạy lại mỗi khi sửa js/exam-data.js, js/demo-key.js hoặc js/grader.js:
+"""Tạo dist/Code.gs cho Trang GV Hub (Google Apps Script) – một file duy nhất.
+
+Ghép: apps-script/hub.js + trang GV (dashboard.html + css + js) + các ứng dụng + bộ chấm.
+Đáp án lấy từ thư mục private/ (KHÔNG đưa lên GitHub).
     python3 tools/build-gs.py
 """
-import pathlib, re
+import json, pathlib, re, subprocess
+
 root = pathlib.Path(__file__).resolve().parent.parent
 def rd(p): return (root / p).read_text(encoding="utf-8")
-exam = re.sub(r"window\.EXAM\s*=", "var EXAM =", rd("js/exam-data.js"))
-key = re.sub(r"window\.ANSWER_KEY\s*=", "var ANSWER_KEY =", rd("js/demo-key.js"))
+
+def js_object(src, var):
+    """Đọc object JS (window.X = {...}) bằng node để chuyển sang JSON."""
+    code = "global.window={};" + src + f";process.stdout.write(JSON.stringify(window.{var}))"
+    return json.loads(subprocess.run(["node", "-e", code], capture_output=True, text=True, check=True).stdout)
+
+# ---------- các ứng dụng gắn sẵn ----------
+exam = js_object(rd("js/exam-data.js"), "EXAM")
+key = js_object(rd("private/w2-geography.key.js"), "ANSWER_KEY")
+apps = {
+    exam["id"]: {
+        "id": exam["id"], "name": "Biên dịch – " + exam["title"], "type": "translation",
+        "url": "https://lehangvp.github.io/bien-dich-week-2/",
+        "durationMin": 90, "passMark": 7.0, "showKeyOnlyWhenPassed": True,
+        "exam": exam, "key": key,
+    }
+}
+
+# ---------- trang giảng viên ----------
+html = rd("apps-script/dashboard.html")
+html = html.replace("{{CSS}}", rd("css/style.css")).replace("{{GRADER}}", rd("js/grader.js")) \
+           .replace("{{COMMON}}", rd("js/common.js")).replace("{{DASH}}", rd("apps-script/dashboard.js"))
+
+cfg = json.loads(rd("private/hub-config.json"))
 out = "\n\n".join([
-    "/* ⚠ FILE TỰ SINH bởi tools/build-gs.py – sửa ở js/*.js và apps-script/server.js rồi build lại. */",
-    rd("apps-script/server.js"),
-    "/* ===================== ĐỀ THI ===================== */", exam,
-    "/* ===================== ĐÁP ÁN (bí mật – chỉ ở máy chủ) ===================== */", key,
-    "/* ===================== BỘ CHẤM ===================== */", rd("js/grader.js"),
+    "/* GV HUB – file tự sinh bởi tools/build-gs.py. Dán TOÀN BỘ vào Apps Script (thay code cũ). */",
+    rd("apps-script/hub.js").replace("__HUB_PASSWORD__", cfg["password"]),
+    "/* ===================== CÁC ỨNG DỤNG (có đáp án – bí mật) ===================== */",
+    "var BUILTIN_APPS = " + json.dumps(apps, ensure_ascii=False, indent=1) + ";",
+    "/* ===================== BỘ CHẤM ===================== */",
+    rd("js/grader.js"),
+    "/* ===================== GIAO DIỆN TRANG GIẢNG VIÊN ===================== */",
+    "var DASHBOARD_HTML = " + json.dumps(html, ensure_ascii=False) + ";",
 ])
-(root / "apps-script/Code.gs").write_text(out, encoding="utf-8")
-print("Đã tạo apps-script/Code.gs", len(out), "ký tự")
+(root / "dist").mkdir(exist_ok=True)
+(root / "dist/Code.gs").write_text(out, encoding="utf-8")
+for a in apps.values():
+    (root / f"dist/app-{a['id']}.json").write_text(json.dumps(a, ensure_ascii=False, indent=1), encoding="utf-8")
+print("Đã tạo dist/Code.gs –", len(out), "ký tự")

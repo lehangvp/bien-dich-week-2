@@ -16,7 +16,12 @@ window.U = (function () {
   var CRIT_SHORT = { accuracy: "Accuracy – Dịch chính xác", choice: "Choice of language – Lựa chọn từ, ngữ",
     register: "Register, TL language – Văn phạm, văn hoá", grammar: "Grammar, Style – Ngữ pháp, phong cách",
     shifts: "Shifts, Omissions, Additions & Inventing equivalents" };
-  var METHOD = { ai: "Chấm theo tiêu chí bằng AI (Gemini) đối chiếu đáp án", auto: "Chấm tự động bằng thuật toán đối chiếu đáp án (ước lượng)" };
+  var PROV = { claude: "Claude", openai: "OpenAI", gemini: "Gemini" };
+  function methodText(m) {
+    m = String(m || "");
+    if (m.indexOf("ai") === 0) { var p = m.split(":")[1]; return "Chấm theo tiêu chí bằng AI" + (p ? " (" + (PROV[p] || p) + ")" : "") + ", đối chiếu đáp án"; }
+    return "Chấm tự động bằng thuật toán đối chiếu đáp án (ước lượng)";
+  }
 
   function critVal(c) { return typeof c === "object" && c ? c.score : c; }
   function critComment(c) { return typeof c === "object" && c ? c.comment : ""; }
@@ -52,7 +57,7 @@ window.U = (function () {
     h.push('</div>');
 
     /* bảng điểm theo tiêu chí */
-    h.push('<div class="card"><h2>Điểm theo tiêu chí</h2><p class="muted small">' + esc(METHOD[g.method] || g.method) + '. Điểm mỗi bài = trung bình 5 tiêu chí; điểm tổng = trung bình 2 bài.</p>');
+    h.push('<div class="card"><h2>Điểm theo tiêu chí</h2><p class="muted small">' + esc(methodText(g.method)) + '. Điểm mỗi bài = trung bình 5 tiêu chí; điểm tổng = trung bình 2 bài.</p>');
     h.push('<div class="tablewrap"><table><thead><tr><th>Tiêu chí</th>');
     g.texts.forEach(function (t) { h.push('<th class="num">' + esc(t.id === "T1" ? "Text 1 (V→A)" : "Text 2 (A→V)") + '</th>'); });
     h.push('</tr></thead><tbody>');
@@ -97,5 +102,5 @@ window.U = (function () {
     return h.join("");
   }
 
-  return { $: $, esc: esc, toast: toast, fmtDate: fmtDate, fmtDob: fmtDob, words: words, renderResult: renderResult, critVal: critVal, CRIT_SHORT: CRIT_SHORT };
+  return { methodText: methodText, $: $, esc: esc, toast: toast, fmtDate: fmtDate, fmtDob: fmtDob, words: words, renderResult: renderResult, critVal: critVal, CRIT_SHORT: CRIT_SHORT };
 })();
