@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>Từ vựng & Collocation – Weeks 2 & 3</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Serif:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=5">
+</head>
+<body>
+<header class="masthead" id="masthead">
+  <div class="wrap">
+    <div class="logo">V</div>
+    <div>
+      <div class="t1">Từ vựng & Collocation – Weeks 2 & 3</div>
+      <div class="t2">The Earth and its Belongings · Biên dịch tiếng Anh nâng cao</div>
+    </div>
+  </div>
+</header>
+
+<!-- 1. THÔNG TIN -->
+<main id="scr-info" class="wrap narrow stack">
+  <div class="card">
+    <h1>Thông tin sinh viên</h1>
+    <p class="muted">6 bài kiểm tra từ vựng, cụm từ và collocation khó trong các bài texts Weeks 2 & 3. Phải đạt <b id="pp1">80%</b> mới mở được bài tiếp theo.</p>
+    <form id="infoForm" novalidate>
+      <div class="field"><label for="fName">Họ và tên</label><input type="text" id="fName" autocomplete="name" placeholder="VD: Nguyễn Văn An"></div>
+      <div class="grid2">
+        <div class="field"><label for="fDob">Ngày, tháng, năm sinh</label><input type="date" id="fDob"></div>
+        <div class="field"><label for="fId">Mã sinh viên</label><input type="text" id="fId" autocapitalize="characters" placeholder="VD: DTZ2253220101"></div>
+        <div class="field"><label for="fClass">Lớp + Khoá</label><input type="text" id="fClass" placeholder="VD: Ngôn ngữ Anh A – K20"></div>
+        <div class="field"><label for="fStt">Số thứ tự</label><select id="fStt"><option value="">– Chọn STT –</option></select></div>
+      </div>
+      <div class="rules"><b>Quy chế làm bài</b><ul id="rulesList"></ul></div>
+      <div class="field" style="margin-top:14px"><label class="check"><input type="checkbox" id="fAgree"> Tôi đã đọc và cam kết tuân thủ quy chế làm bài.</label></div>
+      <div id="infoErr" class="err"></div>
+      <button class="btn block" type="submit" id="btnInfo">Vào danh sách bài</button>
+    </form>
+  </div>
+</main>
+
+<!-- 2. DANH SÁCH BÀI -->
+<main id="scr-list" class="wrap narrow stack hidden">
+  <div class="card">
+    <div class="row"><div><h1 style="margin:0">Các bài luyện tập</h1><div class="muted small" id="whoLine"></div></div><div class="spacer"></div>
+      <button class="btn sm ghost" id="btnChange">Đổi sinh viên</button></div>
+    <div id="listErr" class="err" style="margin-top:8px"></div>
+    <div class="lessons" id="lessons" style="margin-top:14px"><div class="spinner"></div></div>
+  </div>
+</main>
+
+<!-- 3. LÀM BÀI -->
+<section id="scr-exam" class="hidden">
+  <div class="exambar">
+    <div class="wrap">
+      <div class="who"><b id="exName"></b><span class="muted" id="exMeta"></span></div>
+      <div class="baract">
+        <span class="pill" id="leavePill">Rời trang: 0</span>
+        <span class="timer" id="timer">15:00</span>
+        <button class="btn sm" id="btnReview">Nộp bài</button>
+      </div>
+    </div>
+    <div class="progress"><i id="progBar"></i></div>
+  </div>
+  <div class="wrap narrow">
+    <h2 id="exTitle" style="margin-top:16px"></h2>
+    <p class="muted small" id="exDesc"></p>
+    <div id="questions"></div>
+    <div class="bottom-actions"><span></span><button class="btn" id="btnReview2">Xem lại &amp; nộp bài</button></div>
+  </div>
+</section>
+
+<!-- 4. ĐANG CHẤM -->
+<section id="scr-grading" class="wrap narrow hidden">
+  <div class="card" style="text-align:center">
+    <div class="spinner"></div><h2>Đang nộp và chấm bài…</h2>
+    <p class="muted">Vui lòng không đóng trang.</p>
+    <p id="gradeErr" class="err"></p>
+    <button class="btn hidden" id="btnRetrySubmit">Thử nộp lại</button>
+  </div>
+</section>
+
+<!-- 5. KẾT QUẢ -->
+<section id="scr-result" class="wrap narrow hidden"><div id="resultBox" class="stack"></div></section>
+
+<div class="modal hidden" id="mWarn" role="alertdialog" aria-modal="true">
+  <div class="box"><div class="warnicon">!</div><h2>Cảnh báo: bạn đã rời khỏi trang làm bài</h2><p id="warnText"></p>
+    <button class="btn block" id="btnWarnOk">Tôi hiểu, quay lại làm bài</button></div>
+</div>
+<div class="modal hidden" id="mReview" role="dialog" aria-modal="true">
+  <div class="box"><h2>Xem lại trước khi nộp</h2><p id="reviewSummary" class="muted"></p><ul class="revlist" id="reviewList"></ul>
+    <div class="row"><button class="btn ghost" id="btnBack">Quay lại làm tiếp</button><div class="spacer"></div><button class="btn" id="btnSubmit">Nộp bài ngay</button></div></div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="../js/config.js?v=5"></script>
+<script src="vocab-data.js?v=5"></script>
+<script src="../js/grader.js?v=5"></script>
+<script src="../js/common.js?v=5"></script>
+<script src="vocab.js?v=5"></script>
+</body>
+</html>

@@ -30,7 +30,45 @@ window.U = (function () {
    * Vẽ kết quả một lần nộp bài.
    * opts: { teacher:bool, canRedo:bool }
    */
+  function lessonById(id) { return ((window.EXAM && window.EXAM.lessons) || []).filter(function (l) { return l.id === id; })[0]; }
+
+  /* Kết quả bài từ vựng */
+  function renderVocabResult(r, opts) {
+    opts = opts || {};
+    var C = window.APP_CONFIG, g = r.grading, L = lessonById(r.lesson) || { title: r.lesson, items: [] };
+    var passPct = Math.round((C.VOCAB_PASS_MARK || C.PASS_MARK) * 10);
+    var pct = r.teacherScore !== "" && r.teacherScore != null ? Math.round(r.finalScore * 10) : g.percent;
+    var h = [];
+    h.push('<div class="card"><div class="scorehero"><div class="bigscore ' + (r.passed ? "" : "fail") + '">' + pct + '%</div><div>');
+    h.push('<div class="muted small">' + esc(L.title) + '</div>');
+    h.push('<div class="verdict ' + (r.passed ? "ok" : "fail") + '">' + (r.passed ? "ĐẠT" : "CHƯA ĐẠT – PHẢI LÀM LẠI") + '</div>');
+    h.push('<div>Đúng <b>' + g.correct + '/' + g.n + '</b> câu · Điểm ' + Number(r.finalScore).toFixed(1) + '/10 · Yêu cầu tối thiểu ' + passPct + '%</div>');
+    h.push('<div class="muted small">' + esc(r.student.name) + ' · Mã SV ' + esc(r.student.studentId) + ' · Lần làm thứ ' + r.attemptNo + ' · Nộp lúc ' + esc(fmtDate(r.submittedAt)) + ' · ' + r.durationMin + ' phút</div>');
+    if (r.autoSubmitted) h.push('<div class="pill bad" style="display:inline-block;margin-top:6px">Tự động nộp: ' + esc(r.autoReason) + '</div>');
+    if (r.teacherScore !== "" && r.teacherScore != null) h.push('<div class="pill ok" style="display:inline-block;margin-top:6px">Điểm đã được giảng viên điều chỉnh (máy chấm: ' + g.percent + '%)</div>');
+    h.push('</div></div>');
+    if (r.teacherComment) h.push('<div class="rules" style="margin-top:14px"><b>Nhận xét của giảng viên:</b> ' + esc(r.teacherComment) + '</div>');
+    if (opts.actions) h.push(opts.actions);
+    h.push('</div>');
+    var hasKey = !!r.key, res = {};
+    (g.items || []).forEach(function (x) { res[x.id] = x.correct; });
+    h.push('<div class="card"><h2>Xem lại bài làm</h2>');
+    if (!hasKey) h.push('<div class="locked">Bạn thấy được câu nào đúng/sai. Đáp án đúng và giải thích sẽ hiện khi bạn đạt từ ' + passPct + '% trở lên.</div>');
+    L.items.forEach(function (it, i) {
+      var mine = (r.answers || {})[it.id] || "", ok = res[it.id];
+      var k = hasKey && r.key[it.id];
+      h.push('<div class="vq ' + (ok ? "ok" : "bad") + '"><div class="vqh"><span class="vqn">Câu ' + (i + 1) + '</span>' +
+        (ok ? '<span class="pill ok">✓ Đúng</span>' : '<span class="pill bad">✗ Sai</span>') + '</div>' +
+        '<div class="vqp">' + esc(it.prompt) + '</div>' +
+        '<div class="small"><span class="muted">' + (opts.teacher ? "SV trả lời" : "Bạn trả lời") + ':</span> ' + (mine ? '<b>' + esc(mine) + '</b>' : '<i class="muted">(bỏ trống)</i>') + '</div>' +
+        (k ? '<div class="small key">Đáp án: <b>' + esc(k.answers.join(" / ")) + '</b>' + (k.explain ? ' — ' + esc(k.explain) : '') + '</div>' : '') + '</div>');
+    });
+    h.push('</div>');
+    return h.join("");
+  }
+
   function renderResult(r, opts) {
+    if (r.grading && r.grading.type === "vocab") return renderVocabResult(r, opts);
     opts = opts || {};
     var C = window.APP_CONFIG, E = window.EXAM, g = r.grading;
     var passed = r.passed, score = r.finalScore != null ? r.finalScore : g.total;
@@ -102,5 +140,5 @@ window.U = (function () {
     return h.join("");
   }
 
-  return { methodText: methodText, $: $, esc: esc, toast: toast, fmtDate: fmtDate, fmtDob: fmtDob, words: words, renderResult: renderResult, critVal: critVal, CRIT_SHORT: CRIT_SHORT };
+  return { renderVocabResult: renderVocabResult, lessonById: lessonById, methodText: methodText, $: $, esc: esc, toast: toast, fmtDate: fmtDate, fmtDob: fmtDob, words: words, renderResult: renderResult, critVal: critVal, CRIT_SHORT: CRIT_SHORT };
 })();

@@ -157,3 +157,29 @@ th.sort{cursor:pointer;user-select:none}
   body{background:#fff}
   .card{box-shadow:none;border:0}
 }
+
+/* bài từ vựng */
+.vq{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:10px 14px;margin:10px 0;background:#fff}
+.vq.ok{border-left-color:var(--ok)}.vq.bad{border-left-color:var(--bad)}
+.vqh{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px}
+.vqn{font-size:.75rem;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase}
+.vqp{font-family:var(--serif);margin-bottom:6px}
+.vq .key{color:var(--ok);margin-top:4px}
+.qcard{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:16px 18px;margin:12px 0;scroll-margin-top:90px}
+.qcard .qp{font-family:var(--serif);font-size:1.05rem;margin:4px 0 12px}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #d6dbe5;border-radius:10px;margin:8px 0;cursor:pointer;font-weight:400;-webkit-tap-highlight-color:transparent}
+.opt:hover{background:#f7f9fd}
+.opt input{margin-top:3px;width:18px;height:18px;flex:none}
+.opt.sel{border-color:var(--accent);background:var(--accent-2)}
+.qhint{font-size:.8rem;color:var(--muted);margin-top:6px}
+.lessons{display:grid;gap:12px}
+.lesson{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px}
+.lesson .num{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;background:var(--accent-2);color:var(--accent);flex:none}
+.lesson.done .num{background:var(--ok-bg);color:var(--ok)}
+.lesson.lock{opacity:.6}
+.lesson.lock .num{background:#eef0f5;color:var(--muted)}
+.lesson .info{flex:1;min-width:0}
+.lesson .info b{display:block}
+@media (max-width:560px){.lesson{flex-wrap:wrap}.lesson .btn{width:100%}}
+.prog td,.prog th{text-align:center}
+.prog td:first-child,.prog th:first-child{text-align:left}

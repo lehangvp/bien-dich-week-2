@@ -53,6 +53,11 @@
   <!-- BÀI NỘP -->
   <section id="pSubs" class="stack">
     <div class="stats" id="stats"></div>
+    <div class="card hidden" id="progCard">
+      <h2>Tiến độ từng sinh viên</h2>
+      <p class="muted small">Ô hiển thị điểm cao nhất (%) và số lần làm. ✓ = đã đạt; 🔒 = chưa mở.</p>
+      <div class="tablewrap"><table class="prog" id="progTbl"></table></div>
+    </div>
     <div class="card">
       <div class="row" style="margin-bottom:12px">
         <h2 style="margin:0" id="subsTitle">Bài nộp</h2><div class="spacer"></div>
@@ -63,6 +68,7 @@
       <div class="filters">
         <div><label for="q">Tìm (họ tên / mã SV)</label><input type="text" id="q" placeholder="Nhập để lọc…"></div>
         <div><label for="fClass">Lớp + Khoá</label><select id="fClass"></select></div>
+        <div id="fLessonBox" class="hidden"><label for="fLesson">Bài</label><select id="fLesson"></select></div>
         <div><label for="fStatus">Kết quả</label><select id="fStatus"><option value="">Tất cả</option><option value="pass">Đạt</option><option value="fail">Chưa đạt</option><option value="flag">Có vi phạm</option></select></div>
         <div><label for="fView">Hiển thị</label><select id="fView"><option value="all">Mọi lần làm</option><option value="latest">Lần mới nhất của mỗi SV</option><option value="best">Lần điểm cao nhất của mỗi SV</option></select></div>
         <div class="muted small" id="countLine" style="padding-bottom:10px"></div>
@@ -70,7 +76,7 @@
       <div class="tablewrap" style="margin-top:12px">
         <table id="tbl"><thead><tr>
           <th class="sort" data-k="stt">STT</th><th class="sort" data-k="name">Họ và tên</th><th class="sort" data-k="studentId">Mã SV</th>
-          <th class="sort" data-k="dob">Ngày sinh</th><th class="sort" data-k="classCourse">Lớp + Khoá</th><th class="sort num" data-k="attemptNo">Lần</th>
+          <th class="sort" data-k="dob">Ngày sinh</th><th class="sort" data-k="classCourse">Lớp + Khoá</th><th class="sort" data-k="lesson">Bài</th><th class="sort num" data-k="attemptNo">Lần</th>
           <th class="sort" data-k="submittedAt">Nộp lúc</th><th class="sort num" data-k="durationMin">Phút</th><th class="sort num" data-k="leaves">Rời trang</th>
           <th class="sort num" data-k="finalScore">Điểm</th><th class="sort" data-k="passed">Kết quả</th>
         </tr></thead><tbody></tbody></table>

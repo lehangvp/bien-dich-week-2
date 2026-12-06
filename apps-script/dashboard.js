@@ -42,7 +42,10 @@
   function selectApp(id) {
     appId = id; $("#appSel").value = id;
     gs("hub_appMeta", pw, id).then(function (m) {
-      meta = m; window.EXAM = m.exam; window.APP_CONFIG.PASS_MARK = m.passMark; window.APP_CONFIG.DURATION_MIN = m.durationMin;
+      meta = m; window.EXAM = m.exam; window.APP_CONFIG.PASS_MARK = m.passMark; window.APP_CONFIG.VOCAB_PASS_MARK = m.passMark; window.APP_CONFIG.DURATION_MIN = m.durationMin;
+      var isV = m.type === "vocab";
+      $("#fLessonBox").classList.toggle("hidden", !isV); $("#progCard").classList.toggle("hidden", !isV);
+      $("#fLesson").innerHTML = '<option value="">Tất cả</option>' + (isV ? m.exam.lessons.map(function (l) { return '<option value="' + l.id + '">' + esc(l.title.split(" – ")[0]) + '</option>'; }).join("") : "");
       $("#subsTitle").textContent = "Bài nộp – " + m.name; loadRows();
     }).catch(function (e) { U.toast(e.message); });
   }
@@ -91,12 +94,12 @@
   /* ---------- danh sách bài ---------- */
   $("#btnReload").onclick = loadRows;
   function loadRows() {
-    $("#tbl tbody").innerHTML = '<tr><td colspan="11"><div class="spinner"></div></td></tr>';
+    $("#tbl tbody").innerHTML = '<tr><td colspan="12"><div class="spinner"></div></td></tr>';
     gs("hub_list", pw, appId).then(function (list) { rows = list.map(flat); fillClasses(); render(); }).catch(function (e) { U.toast(e.message); });
   }
   function flat(r) {
     return { id: r.id, raw: r, stt: r.student.stt, name: r.student.name, studentId: r.student.studentId, dob: r.student.dob, classCourse: r.student.classCourse,
-      attemptNo: r.attemptNo, submittedAt: r.submittedAt, durationMin: r.durationMin, leaves: r.leaves, finalScore: Number(r.finalScore), passed: !!r.passed,
+      lesson: r.lesson || "", attemptNo: r.attemptNo, submittedAt: r.submittedAt, durationMin: r.durationMin, leaves: r.leaves, finalScore: Number(r.finalScore), passed: !!r.passed,
       auto: r.autoSubmitted, autoReason: r.autoReason, late: r.late,
       blocked: (r.events || []).filter(function (e) { return /^blocked_/.test(e.type); }).length };
   }
@@ -107,14 +110,15 @@
     $("#fClass").value = cur;
   }
   function filtered() {
-    var q = $("#q").value.trim().toLowerCase(), cls = $("#fClass").value, st = $("#fStatus").value, view = $("#fView").value;
+    var q = $("#q").value.trim().toLowerCase(), cls = $("#fClass").value, st = $("#fStatus").value, view = $("#fView").value, les = $("#fLesson").value;
     var out = rows.filter(function (r) {
       if (q && (r.name + " " + r.studentId).toLowerCase().indexOf(q) < 0) return false;
+      if (les && r.lesson !== les) return false;
       return !cls || r.classCourse === cls;
     });
     if (view !== "all") {
       var by = {};
-      out.forEach(function (r) { var b = by[r.studentId]; if (!b || (view === "latest" ? r.attemptNo > b.attemptNo : r.finalScore > b.finalScore)) by[r.studentId] = r; });
+      out.forEach(function (r) { var kk = r.studentId + "|" + r.lesson, b = by[kk]; if (!b || (view === "latest" ? r.attemptNo > b.attemptNo : r.finalScore > b.finalScore)) by[kk] = r; });
       out = Object.keys(by).map(function (k) { return by[k]; });
     }
     out = out.filter(function (r) {
@@ -132,21 +136,48 @@
     $("#stats").innerHTML = [["Lượt nộp bài", rows.length], ["Số sinh viên", ids.length], ["SV đã đạt", nPass], ["SV chưa đạt (phải làm lại)", ids.length - nPass], ["Điểm TB các lượt", avg.toFixed(1)]]
       .map(function (s) { return '<div class="stat"><b>' + s[1] + '</b><span>' + s[0] + '</span></div>'; }).join("");
     $("#countLine").textContent = list.length + " dòng";
+    renderProgress();
     var tb = $("#tbl tbody");
-    if (!list.length) { tb.innerHTML = '<tr><td colspan="11" class="muted" style="text-align:center;padding:24px">Chưa có bài nộp phù hợp.</td></tr>'; return; }
+    if (!list.length) { tb.innerHTML = '<tr><td colspan="12" class="muted" style="text-align:center;padding:24px">Chưa có bài nộp phù hợp.</td></tr>'; return; }
     tb.innerHTML = list.map(function (r) {
       var flags = [];
       if (r.auto) flags.push('<span class="pill bad" title="' + esc(r.autoReason) + '">Tự nộp</span>');
       if (r.late) flags.push('<span class="pill bad">Quá giờ</span>');
       if (r.blocked) flags.push('<span class="pill warn" title="Thử sao chép/dán">C/V ×' + r.blocked + '</span>');
       return '<tr class="click" data-id="' + esc(r.id) + '"><td>' + esc(r.stt) + '</td><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.studentId) + '</td><td>' + esc(U.fmtDob(r.dob)) +
-        '</td><td>' + esc(r.classCourse) + '</td><td class="num">' + r.attemptNo + '</td><td>' + esc(U.fmtDate(r.submittedAt)) + '</td><td class="num">' + r.durationMin +
+        '</td><td>' + esc(r.classCourse) + '</td><td>' + esc(r.lesson || "—") + '</td><td class="num">' + r.attemptNo + '</td><td>' + esc(U.fmtDate(r.submittedAt)) + '</td><td class="num">' + r.durationMin +
         '</td><td class="num">' + (r.leaves ? '<span class="pill ' + (r.leaves >= 3 ? "bad" : "warn") + '">' + r.leaves + '</span>' : "0") + '</td><td class="num"><b>' + r.finalScore.toFixed(1) +
         '</b></td><td>' + (r.passed ? '<span class="pill ok">Đạt</span>' : '<span class="pill bad">Chưa đạt</span>') + ' ' + flags.join(" ") + '</td></tr>';
     }).join("");
     Array.prototype.forEach.call(tb.querySelectorAll("tr.click"), function (tr) { tr.onclick = function () { openDetail(tr.dataset.id); }; });
   }
-  ["#q", "#fClass", "#fStatus", "#fView"].forEach(function (s) { $(s).addEventListener("input", render); });
+  function renderProgress() {
+    if (!meta || meta.type !== "vocab") return;
+    var L = meta.exam.lessons, cls = $("#fClass").value, q = $("#q").value.trim().toLowerCase(), stu = {};
+    rows.forEach(function (r) {
+      if (cls && r.classCourse !== cls) return;
+      if (q && (r.name + " " + r.studentId).toLowerCase().indexOf(q) < 0) return;
+      var s = stu[r.studentId] || (stu[r.studentId] = { name: r.name, cls: r.classCourse, stt: r.stt, L: {} });
+      var c = s.L[r.lesson] || (s.L[r.lesson] = { best: 0, n: 0, pass: false });
+      c.best = Math.max(c.best, r.finalScore); c.n++; c.pass = c.pass || r.passed;
+    });
+    var ids = Object.keys(stu).sort(function (a, b) { return (stu[a].stt > stu[b].stt) ? 1 : -1; });
+    var h = ['<thead><tr><th>Sinh viên</th>' + L.map(function (l) { return '<th>' + l.id.replace("L", "Bài ") + '</th>'; }).join("") + '<th>Hoàn thành</th></tr></thead><tbody>'];
+    ids.forEach(function (id) {
+      var s = stu[id], done = 0, open = true;
+      h.push('<tr><td><b>' + esc(s.name) + '</b><div class="muted small">' + esc(id) + ' · STT ' + esc(s.stt) + '</div></td>');
+      L.forEach(function (l) {
+        var c = s.L[l.id];
+        if (c && c.pass) done++;
+        h.push('<td>' + (c ? '<span class="pill ' + (c.pass ? "ok" : "bad") + '">' + (c.pass ? "✓ " : "") + Math.round(c.best * 10) + '%</span><div class="muted small">' + c.n + ' lần</div>' : (open ? '<span class="muted">–</span>' : '🔒')) + '</td>');
+        open = !!(c && c.pass);
+      });
+      h.push('<td><b>' + done + '/' + L.length + '</b></td></tr>');
+    });
+    if (!ids.length) h.push('<tr><td colspan="' + (L.length + 2) + '" class="muted">Chưa có dữ liệu.</td></tr>');
+    $("#progTbl").innerHTML = h.join("") + '</tbody>';
+  }
+  ["#q", "#fClass", "#fStatus", "#fView", "#fLesson"].forEach(function (s) { $(s).addEventListener("input", render); });
   Array.prototype.forEach.call(document.querySelectorAll("th.sort"), function (th) {
     th.onclick = function () { var k = th.dataset.k; if (sortK === k) sortDir *= -1; else { sortK = k; sortDir = 1; } render(); };
   });
@@ -201,16 +232,16 @@
   /* ---------- CSV ---------- */
   $("#btnCsv").onclick = function () {
     var list = filtered();
-    var head = ["STT", "Họ và tên", "Ngày sinh", "Mã SV", "Lớp + Khoá", "Lần làm", "Bắt đầu", "Nộp lúc", "Số phút", "Rời trang", "Tự nộp", "Lý do tự nộp", "Quá giờ"];
+    var head = ["STT", "Họ và tên", "Ngày sinh", "Mã SV", "Lớp + Khoá", "Bài", "Lần làm", "Bắt đầu", "Nộp lúc", "Số phút", "Rời trang", "Tự nộp", "Lý do tự nộp", "Quá giờ"];
     var nT = 0; list.forEach(function (f) { nT = Math.max(nT, (f.raw.grading.texts || []).length); });
     for (var i = 1; i <= nT; i++) head = head.concat(["T" + i + " Accuracy", "T" + i + " Choice", "T" + i + " Register", "T" + i + " Grammar", "T" + i + " Shifts", "Điểm Text " + i]);
     head = head.concat(["Điểm máy", "Điểm GV", "Điểm cuối", "Kết quả", "Cách chấm", "Nhận xét GV"]);
     var lines = [head];
     list.forEach(function (f) {
-      var r = f.raw, g = r.grading, row = [r.student.stt, r.student.name, U.fmtDob(r.student.dob), r.student.studentId, r.student.classCourse, r.attemptNo, U.fmtDate(r.startedAt), U.fmtDate(r.submittedAt),
+      var r = f.raw, g = r.grading, row = [r.student.stt, r.student.name, U.fmtDob(r.student.dob), r.student.studentId, r.student.classCourse, r.lesson || "", r.attemptNo, U.fmtDate(r.startedAt), U.fmtDate(r.submittedAt),
         r.durationMin, r.leaves, r.autoSubmitted ? "Có" : "", r.autoReason || "", r.late ? "Có" : ""];
       for (var i = 0; i < nT; i++) { var t = (g.texts || [])[i]; row = row.concat(t ? ["accuracy", "choice", "register", "grammar", "shifts"].map(function (k) { return U.critVal(t.criteria[k]); }).concat([t.total]) : ["", "", "", "", "", ""]); }
-      lines.push(row.concat([g.total, r.teacherScore, r.finalScore, r.passed ? "Đạt" : "Chưa đạt", U.methodText(g.method), r.teacherComment || ""]));
+      lines.push(row.concat([g.type === "vocab" ? g.percent + "% (" + g.correct + "/" + g.n + ")" : g.total, r.teacherScore, r.finalScore, r.passed ? "Đạt" : "Chưa đạt", U.methodText(g.method), r.teacherComment || ""]));
     });
     var csv = "﻿" + lines.map(function (l) { return l.map(function (v) { v = String(v == null ? "" : v); return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\r\n");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));

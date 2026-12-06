@@ -27,6 +27,33 @@ apps = {
     }
 }
 
+# ---------- ứng dụng từ vựng W2&3 (6 bài, đạt 80% mới mở bài tiếp) ----------
+import importlib.util, math
+spec = importlib.util.spec_from_file_location("w23", root / "private/w23_vocab_source.py")
+w23 = importlib.util.module_from_spec(spec); spec.loader.exec_module(w23)
+lessons, vkey = [], {}
+for lid, title, desc, items in w23.LESSONS:
+    pub = []
+    for i, (typ, prompt, opts, ans, hint, expl) in enumerate(items, 1):
+        iid = f"{lid}-{i:02d}"
+        q = {"id": iid, "type": typ, "prompt": prompt}
+        if opts:
+            assert ans[0] in opts, (iid, ans)
+            q["options"] = opts
+        if hint: q["hint"] = hint
+        pub.append(q)
+        vkey[iid] = {"answers": ans, "explain": expl}
+    secs = sum(45 if q["type"] == "mcq" else 75 for q in pub)
+    lessons.append({"id": lid, "title": title, "desc": desc, "durationMin": int(math.ceil(secs / 60 / 5) * 5), "items": pub})
+vexam = {"id": "W23-VOCAB", "title": "Weeks 2 & 3 – The Earth and its Belongings: Từ vựng & Collocation", "lessons": lessons}
+apps[vexam["id"]] = {"id": vexam["id"], "name": "Từ vựng W2&3 – 6 bài (đạt 80% mở bài tiếp)", "type": "vocab",
+    "url": "https://lehangvp.github.io/bien-dich-week-2/tu-vung-w23/", "passMark": 8.0, "maxLeaves": 3,
+    "showKeyOnlyWhenPassed": True, "exam": vexam, "key": vkey}
+(root / "tu-vung-w23").mkdir(exist_ok=True)
+(root / "tu-vung-w23/vocab-data.js").write_text(
+    "/* Đề 6 bài từ vựng – KHÔNG có đáp án (đáp án nằm trong GV Hub). Tự sinh bởi tools/build-gs.py */\nwindow.EXAM = "
+    + json.dumps(vexam, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
+
 # ---------- trang giảng viên ----------
 html = rd("apps-script/dashboard.html")
 html = html.replace("{{CSS}}", rd("css/style.css")).replace("{{GRADER}}", rd("js/grader.js")) \

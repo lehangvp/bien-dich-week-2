@@ -9,9 +9,9 @@
 var DEFAULT_PASSWORD = "__HUB_PASSWORD__"; /* thay khi build, lấy từ private/hub-config.json */
 var SES_SHEET = "_PhienLamBai", APPS_SHEET = "_UngDung";
 var COLS = ["id", "submittedAt", "startedAt", "durationMin", "late", "attemptNo", "name", "dob", "studentId", "classCourse", "stt",
-  "leaves", "autoSubmitted", "autoReason", "machineScore", "method", "teacherScore", "finalScore", "passed", "teacherComment", "events", "answers", "grading"];
+  "leaves", "autoSubmitted", "autoReason", "machineScore", "method", "teacherScore", "finalScore", "passed", "teacherComment", "events", "answers", "grading", "lesson"];
 var HEAD_VI = ["ID", "Nộp lúc", "Bắt đầu", "Số phút", "Quá giờ", "Lần làm", "Họ và tên", "Ngày sinh", "Mã SV", "Lớp + Khoá", "STT",
-  "Rời trang", "Tự nộp", "Lý do tự nộp", "Điểm máy", "Cách chấm", "Điểm GV", "Điểm cuối", "Đạt", "Nhận xét GV", "Nhật ký (JSON)", "Bài làm (JSON)", "Chấm chi tiết (JSON)"];
+  "Rời trang", "Tự nộp", "Lý do tự nộp", "Điểm máy", "Cách chấm", "Điểm GV", "Điểm cuối", "Đạt", "Nhận xét GV", "Nhật ký (JSON)", "Bài làm (JSON)", "Chấm chi tiết (JSON)", "Bài"];
 var DEFAULT_MODELS = { claude: "claude-sonnet-5-5", openai: "gpt-4.1-mini", gemini: "gemini-2.5-flash" };
 
 /* ===================== TRANG GIẢNG VIÊN ===================== */
@@ -30,6 +30,7 @@ function doPost(e) {
     if (a === "start") data = start_(app, req);
     else if (a === "submit") data = submit_(app, req);
     else if (a === "history") data = history_(app, req);
+    else if (a === "progress") data = progress_(app, req);
     else if (a === "ping") data = { ok: true, app: app.id };
     else throw new Error("Hành động không hợp lệ");
     return out_({ ok: true, data: data });
@@ -143,18 +144,31 @@ function subSheet_(app) { var sh = sheet_(app.id, HEAD_VI); return sh; }
 
 function start_(app, req) {
   var st = cleanStudent_(req.student);
+  var lesson = null;
+  if (app.type === "vocab") {
+    lesson = lessonOf_(app, req.lesson);
+    var prog = progress_(app, { studentId: st.studentId, dob: st.dob, _skipDob: true });
+    var me = prog.lessons.filter(function (x) { return x.id === lesson.id; })[0];
+    if (!me.unlocked) throw new Error("Bài này chưa mở. Cần đạt tối thiểu " + Math.round(app.passMark * 10) + "% ở bài trước.");
+  }
   var id = Utilities.getUuid(), now = new Date().toISOString();
   var lock = LockService.getScriptLock(); lock.waitLock(20000);
   try { var ses = sheet_(SES_SHEET, ["sessionId", "appId", "studentId", "name", "startedAt", "used"]), row = ses.getLastRow() + 1;
     ses.getRange(row, 1, 1, 6).setNumberFormat("@").setValues([[id, app.id, st.studentId, st.name, now, ""]]); }
   finally { lock.releaseLock(); }
-  var prev = all_(app).filter(function (r) { return r.student.studentId === st.studentId; });
-  return { sessionId: id, startedAt: now, attemptNo: prev.length + 1, passedBefore: prev.some(function (r) { return r.passed; }) };
+  var prev = all_(app).filter(function (r) { return r.student.studentId === st.studentId && (!lesson || r.lesson === lesson.id); });
+  return { sessionId: id, startedAt: now, attemptNo: prev.length + 1, passedBefore: prev.some(function (r) { return r.passed; }),
+    durationMin: lesson ? lesson.durationMin : (app.durationMin || 90) };
 }
 
 function submit_(app, req) {
-  var st = cleanStudent_(req.student), answers = {};
-  app.exam.texts.forEach(function (t) { t.segments.forEach(function (s) { answers[s.id] = clean_((req.answers || {})[s.id], 6000); }); });
+  var st = cleanStudent_(req.student), answers = {}, lesson = null;
+  if (app.type === "vocab") {
+    lesson = lessonOf_(app, req.lesson);
+    lesson.items.forEach(function (it) { answers[it.id] = clean_((req.answers || {})[it.id], 300); });
+  } else {
+    app.exam.texts.forEach(function (t) { t.segments.forEach(function (s) { answers[s.id] = clean_((req.answers || {})[s.id], 6000); }); });
+  }
   var startedAt = clean_(req.startedAt, 40), sesRow = 0;
   var ses = sheet_(SES_SHEET, ["sessionId", "appId", "studentId", "name", "startedAt", "used"]), sv = ses.getDataRange().getValues();
   for (var i = 1; i < sv.length; i++) if (sv[i][0] === req.sessionId) {
@@ -164,11 +178,12 @@ function submit_(app, req) {
   var now = new Date(), dur = Math.round((now - new Date(startedAt)) / 6000) / 10;
   if (isNaN(dur)) dur = Number(req.clientDurationMin) || 0;
 
-  var grading = gradeTranslation_(app, answers);
+  var grading = lesson ? gradeVocab_(app, lesson, answers) : gradeTranslation_(app, answers);
+  var limit = lesson ? lesson.durationMin : (app.durationMin || 90);
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
-    var prev = all_(app).filter(function (r) { return r.student.studentId === st.studentId; });
-    var rec = { id: Utilities.getUuid(), submittedAt: now.toISOString(), startedAt: startedAt, durationMin: dur, late: dur > (app.durationMin || 90) + 2,
+    var prev = all_(app).filter(function (r) { return r.student.studentId === st.studentId && (!lesson || r.lesson === lesson.id); });
+    var rec = { id: Utilities.getUuid(), submittedAt: now.toISOString(), startedAt: startedAt, durationMin: dur, late: dur > limit + 1, lesson: lesson ? lesson.id : "",
       attemptNo: prev.length + 1, student: st, leaves: Number(req.leaves) || 0, autoSubmitted: !!req.autoSubmitted, autoReason: clean_(req.autoReason, 120),
       grading: grading, teacherScore: "", teacherComment: "", events: (req.events || []).slice(-300), answers: answers };
     finalOf_(app, rec); write_(app, rec, 0);
@@ -179,12 +194,49 @@ function submit_(app, req) {
 
 function history_(app, req) {
   var id = clean_(req.studentId, 30).trim().toUpperCase(), dob = clean_(req.dob, 10);
-  var list = all_(app).filter(function (r) { return r.student.studentId === id && r.student.dob === dob; });
+  var list = all_(app).filter(function (r) { return r.student.studentId === id && r.student.dob === dob && (!req.lesson || r.lesson === req.lesson); });
   return list.map(function (r) { return withKey_(app, r, list); }).reverse();
 }
 function withKey_(app, r, list) {
-  if (app.showKeyOnlyWhenPassed === false || list.some(function (x) { return x.passed; })) r.key = app.key;
+  var same = list.filter(function (x) { return (x.lesson || "") === (r.lesson || ""); });
+  if (app.showKeyOnlyWhenPassed === false || same.some(function (x) { return x.passed; })) {
+    if (app.type === "vocab") { var k = {}; lessonOf_(app, r.lesson).items.forEach(function (it) { k[it.id] = app.key[it.id]; }); r.key = k; }
+    else r.key = app.key;
+  }
   return r;
+}
+
+/* ---- dạng bài từ vựng ---- */
+function lessonOf_(app, id) {
+  var l = (app.exam.lessons || []).filter(function (x) { return x.id === id; })[0];
+  if (!l) throw new Error("Không có bài " + id);
+  return l;
+}
+function progress_(app, req) {
+  var id = clean_(req.studentId, 30).trim().toUpperCase(), dob = clean_(req.dob, 10);
+  var mine = all_(app).filter(function (r) { return r.student.studentId === id && (req._skipDob || r.student.dob === dob); });
+  var prevPassed = true;
+  var lessons = (app.exam.lessons || []).map(function (l) {
+    var rs = mine.filter(function (r) { return r.lesson === l.id; });
+    var best = rs.reduce(function (m, r) { return Math.max(m, r.finalScore); }, -1);
+    var o = { id: l.id, attempts: rs.length, best: best < 0 ? null : best, passed: rs.some(function (r) { return r.passed; }), unlocked: prevPassed };
+    prevPassed = o.passed;
+    return o;
+  });
+  return { lessons: lessons };
+}
+function normAns_(s) {
+  return String(s == null ? "" : s).toLowerCase().replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
+    .replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ").replace(/[\s.!;,]+$/, "").trim();
+}
+function gradeVocab_(app, lesson, answers) {
+  var items = lesson.items.map(function (it) {
+    var ok = (app.key[it.id].answers || []).some(function (a) { return normAns_(a) === normAns_(answers[it.id]); });
+    return { id: it.id, correct: ok };
+  });
+  var c = items.filter(function (x) { return x.correct; }).length, n = items.length;
+  var total = Math.round(c / n * 100) / 10;
+  return { type: "vocab", method: "key", lesson: lesson.id, items: items, correct: c, n: n, percent: Math.round(c / n * 100), total: total, texts: [] };
 }
 function finalOf_(app, r) {
   var s = (r.teacherScore !== "" && r.teacherScore != null) ? Number(r.teacherScore) : Number(r.grading.total);
@@ -194,7 +246,7 @@ function finalOf_(app, r) {
 function toRow_(r) {
   return [r.id, r.submittedAt, r.startedAt, r.durationMin, r.late ? "1" : "", r.attemptNo, r.student.name, r.student.dob, r.student.studentId, r.student.classCourse, r.student.stt,
     r.leaves, r.autoSubmitted ? "1" : "", r.autoReason, r.grading.total, r.grading.method, r.teacherScore, r.finalScore, r.passed ? "Đạt" : "Chưa đạt", r.teacherComment,
-    JSON.stringify(r.events || []), JSON.stringify(r.answers || {}), JSON.stringify(r.grading)].map(String);
+    JSON.stringify(r.events || []), JSON.stringify(r.answers || {}), JSON.stringify(r.grading), r.lesson || ""].map(String);
 }
 function fromRow_(app, v) {
   var o = {}; COLS.forEach(function (c, i) { o[c] = v[i]; });
@@ -202,7 +254,8 @@ function fromRow_(app, v) {
   var r = { id: String(o.id), submittedAt: String(o.submittedAt), startedAt: String(o.startedAt), durationMin: Number(o.durationMin), late: !!o.late,
     attemptNo: Number(o.attemptNo), student: { name: String(o.name), dob: String(o.dob), studentId: String(o.studentId), classCourse: String(o.classCourse), stt: String(o.stt) },
     leaves: Number(o.leaves) || 0, autoSubmitted: !!o.autoSubmitted, autoReason: String(o.autoReason), teacherScore: o.teacherScore === "" ? "" : Number(o.teacherScore),
-    teacherComment: String(o.teacherComment || ""), events: j(o.events, []), answers: j(o.answers, {}), grading: j(o.grading, { total: Number(o.machineScore), texts: [] }) };
+    teacherComment: String(o.teacherComment || ""), events: j(o.events, []), answers: j(o.answers, {}), grading: j(o.grading, { total: Number(o.machineScore), texts: [] }),
+    lesson: String(o.lesson || "") };
   return finalOf_(app, r);
 }
 function all_(app) {
@@ -242,7 +295,7 @@ function hub_delete(pw, appId, id) {
   try { var f = find_(app, id); subSheet_(app).deleteRow(f.row); } finally { lock.releaseLock(); }
   return true;
 }
-function hub_appMeta(pw, appId) { auth_(pw); var a = getApp_(appId); return { id: a.id, name: a.name, url: a.url, exam: a.exam, passMark: a.passMark || 7, durationMin: a.durationMin || 90 }; }
+function hub_appMeta(pw, appId) { auth_(pw); var a = getApp_(appId); return { id: a.id, name: a.name, url: a.url, type: a.type, exam: a.exam, passMark: a.passMark || 7, durationMin: a.durationMin || 90 }; }
 
 /* ===================== GỌI AI ===================== */
 function callAI_(prompt) {
