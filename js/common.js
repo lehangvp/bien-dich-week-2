@@ -1,0 +1,101 @@
+/* Tiện ích dùng chung cho trang SV và trang GV */
+window.U = (function () {
+  "use strict";
+  function $(s, r) { return (r || document).querySelector(s); }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+  var toastT;
+  function toast(msg, ms) {
+    var t = $("#toast"); if (!t) return;
+    t.textContent = msg; t.classList.remove("hidden");
+    clearTimeout(toastT); toastT = setTimeout(function () { t.classList.add("hidden"); }, ms || 2800);
+  }
+  function fmtDate(iso) { if (!iso) return ""; var d = new Date(iso); return d.toLocaleString("vi-VN", { hour12: false }); }
+  function fmtDob(s) { if (!s) return ""; var p = String(s).slice(0, 10).split("-"); return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : s; }
+  function words(s) { var m = String(s || "").trim().match(/\S+/g); return m ? m.length : 0; }
+
+  var CRIT_SHORT = { accuracy: "Accuracy – Dịch chính xác", choice: "Choice of language – Lựa chọn từ, ngữ",
+    register: "Register, TL language – Văn phạm, văn hoá", grammar: "Grammar, Style – Ngữ pháp, phong cách",
+    shifts: "Shifts, Omissions, Additions & Inventing equivalents" };
+  var METHOD = { ai: "Chấm theo tiêu chí bằng AI (Gemini) đối chiếu đáp án", auto: "Chấm tự động bằng thuật toán đối chiếu đáp án (ước lượng)" };
+
+  function critVal(c) { return typeof c === "object" && c ? c.score : c; }
+  function critComment(c) { return typeof c === "object" && c ? c.comment : ""; }
+
+  /**
+   * Vẽ kết quả một lần nộp bài.
+   * opts: { teacher:bool, canRedo:bool }
+   */
+  function renderResult(r, opts) {
+    opts = opts || {};
+    var C = window.APP_CONFIG, E = window.EXAM, g = r.grading;
+    var passed = r.passed, score = r.finalScore != null ? r.finalScore : g.total;
+    var h = [];
+    h.push('<div class="card"><div class="scorehero">');
+    h.push('<div class="bigscore ' + (passed ? "" : "fail") + '">' + Number(score).toFixed(1) + '</div><div>');
+    h.push('<div class="verdict ' + (passed ? "ok" : "fail") + '">' + (passed ? "ĐẠT" : "CHƯA ĐẠT – BẮT BUỘC LÀM LẠI") + '</div>');
+    h.push('<div>Xếp loại: <b>' + esc(Grader.bandOf(score).name) + '</b> · Thang điểm 10 · Mức tối thiểu ' + C.PASS_MARK.toFixed(1) + '</div>');
+    h.push('<div class="muted small">' + esc(r.student.name) + ' · Mã SV ' + esc(r.student.studentId) + ' · Lần làm thứ ' + r.attemptNo +
+      ' · Nộp lúc ' + esc(fmtDate(r.submittedAt)) + ' · Thời gian làm ' + r.durationMin + ' phút</div>');
+    if (r.autoSubmitted) h.push('<div class="pill bad" style="display:inline-block;margin-top:6px">Tự động nộp: ' + esc(r.autoReason) + '</div>');
+    if (r.teacherScore !== "" && r.teacherScore != null) h.push('<div class="pill ok" style="display:inline-block;margin-top:6px">Điểm đã được giảng viên điều chỉnh (điểm máy: ' + g.total + ')</div>');
+    h.push('</div></div>');
+    if (r.teacherComment) h.push('<div class="rules" style="margin-top:14px"><b>Nhận xét của giảng viên:</b> ' + esc(r.teacherComment) + '</div>');
+    if (!passed && opts.canRedo) {
+      h.push('<div class="rules" style="margin-top:14px;background:var(--bad-bg);color:var(--bad)"><b>Bài chưa đạt ' + C.PASS_MARK.toFixed(1) +
+        ' điểm.</b> Theo quy định, bạn phải làm lại cho đến khi đạt. Hãy đọc kỹ nhận xét bên dưới rồi bấm “Làm lại bài”.</div>');
+      h.push('<div class="row no-print" style="margin-top:12px"><button class="btn danger" id="btnRedo">Làm lại bài (' + C.DURATION_MIN + ' phút)</button>' +
+        '<button class="btn ghost" onclick="window.print()">In / Lưu PDF</button></div>');
+    } else if (opts.canRedo !== undefined) {
+      h.push('<div class="row no-print" style="margin-top:12px"><button class="btn ghost" onclick="window.print()">In / Lưu PDF</button>' +
+        '<button class="btn ghost" id="btnHome">Về trang đầu</button></div>');
+    }
+    h.push('</div>');
+
+    /* bảng điểm theo tiêu chí */
+    h.push('<div class="card"><h2>Điểm theo tiêu chí</h2><p class="muted small">' + esc(METHOD[g.method] || g.method) + '. Điểm mỗi bài = trung bình 5 tiêu chí; điểm tổng = trung bình 2 bài.</p>');
+    h.push('<div class="tablewrap"><table><thead><tr><th>Tiêu chí</th>');
+    g.texts.forEach(function (t) { h.push('<th class="num">' + esc(t.id === "T1" ? "Text 1 (V→A)" : "Text 2 (A→V)") + '</th>'); });
+    h.push('</tr></thead><tbody>');
+    Grader.RUBRIC.forEach(function (c) {
+      h.push('<tr><td>' + esc(CRIT_SHORT[c.key]) + '</td>');
+      g.texts.forEach(function (t) {
+        var v = critVal(t.criteria[c.key]);
+        h.push('<td class="num"><b>' + Number(v).toFixed(1) + '</b><div class="muted small">' + esc(Grader.bandOf(v).name) + '</div></td>');
+      });
+      h.push('</tr>');
+    });
+    h.push('<tr><td><b>Điểm bài</b></td>');
+    g.texts.forEach(function (t) { h.push('<td class="num"><b>' + Number(t.total).toFixed(1) + '</b></td>'); });
+    h.push('</tr></tbody></table></div>');
+
+    g.texts.forEach(function (t) {
+      h.push('<h3 style="margin-top:16px">' + esc(t.title) + ' – Nhận xét</h3><ul class="fb">');
+      (t.feedback || []).forEach(function (f) { h.push('<li>' + esc(f) + '</li>'); });
+      Grader.RUBRIC.forEach(function (c) { var cm = critComment(t.criteria[c.key]); if (cm) h.push('<li><b>' + esc(c.name.split(" (")[0]) + ':</b> ' + esc(cm) + '</li>'); });
+      h.push('</ul>');
+    });
+    h.push('</div>');
+
+    /* xem lại bài làm */
+    var hasKey = !!r.key;
+    h.push('<div class="card"><h2>Xem lại bài làm</h2>');
+    if (!hasKey) h.push('<div class="locked">Đáp án tham khảo sẽ hiển thị khi bạn đạt từ ' + C.PASS_MARK.toFixed(1) + ' điểm trở lên.</div>');
+    E.texts.forEach(function (t) {
+      var gt = g.texts.filter(function (x) { return x.id === t.id; })[0] || {};
+      var notes = gt.notes || {};
+      h.push('<h3 style="margin-top:18px">' + esc(t.title) + '</h3>');
+      t.segments.forEach(function (s, i) {
+        var mine = (r.answers || {})[s.id] || "";
+        h.push('<div class="cmp"><div class="src"><span class="lab">Đoạn ' + (i + 1) + ' – Văn bản gốc</span>' + (s.heading ? "<b>" + esc(s.heading) + "</b>\n" : "") + esc(s.text) + '</div>');
+        h.push('<div class="mine"><span class="lab">Bản dịch ' + (opts.teacher ? "của SV" : "của bạn") + ' (' + words(mine) + ' từ)</span>' + (mine ? esc(mine) : '<i class="muted">(bỏ trống)</i>') + '</div>');
+        h.push('<div class="key"><span class="lab">Đáp án tham khảo</span>' + (hasKey ? esc(r.key[s.id] || "") : '<i class="muted">🔒 Ẩn</i>') + '</div>');
+        if (notes[s.id]) h.push('<div class="note">💬 ' + esc(notes[s.id]) + '</div>');
+        h.push('</div>');
+      });
+    });
+    h.push('</div>');
+    return h.join("");
+  }
+
+  return { $: $, esc: esc, toast: toast, fmtDate: fmtDate, fmtDob: fmtDob, words: words, renderResult: renderResult, critVal: critVal, CRIT_SHORT: CRIT_SHORT };
+})();

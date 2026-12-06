@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#14213d">
+<title>Trang giảng viên – Luyện tập Biên dịch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Serif:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="demoBanner" class="demo-banner hidden">Chế độ chạy thử: chỉ thấy bài nộp trên trình duyệt này. Mật khẩu thử: <b>gv123</b></div>
+<header class="masthead">
+  <div class="wrap">
+    <div class="logo">T</div>
+    <div><div class="t1">Trang giảng viên</div><div class="t2" id="courseLine"></div></div>
+    <div class="spacer"></div>
+    <button class="btn sm ghost hidden" id="btnLogout">Đăng xuất</button>
+  </div>
+</header>
+
+<main id="login" class="wrap narrow">
+  <div class="card">
+    <h1>Đăng nhập giảng viên</h1>
+    <form id="loginForm">
+      <div class="field"><label for="pw">Mật khẩu</label><input type="password" id="pw" autocomplete="current-password"></div>
+      <div id="loginErr" class="err"></div>
+      <button class="btn block" type="submit">Vào trang quản lý</button>
+    </form>
+    <p class="muted small" style="margin-top:14px"><a href="index.html">← Trang làm bài của sinh viên</a></p>
+  </div>
+</main>
+
+<main id="dash" class="wrap stack hidden">
+  <div class="stats" id="stats"></div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:12px">
+      <h2 style="margin:0">Bài nộp</h2><div class="spacer"></div>
+      <button class="btn sm ghost" id="btnReload">↻ Tải lại</button>
+      <button class="btn sm ghost" id="btnCsv">⬇ Xuất Excel (CSV)</button>
+      <button class="btn sm ghost" id="btnRubric">Tiêu chí chấm</button>
+    </div>
+    <div class="filters">
+      <div><label for="q">Tìm (họ tên / mã SV)</label><input type="text" id="q" placeholder="Nhập để lọc…"></div>
+      <div><label for="fClass">Lớp + Khoá</label><select id="fClass"></select></div>
+      <div><label for="fStatus">Kết quả</label><select id="fStatus"><option value="">Tất cả</option><option value="pass">Đạt</option><option value="fail">Chưa đạt</option><option value="flag">Có vi phạm</option></select></div>
+      <div><label for="fView">Hiển thị</label><select id="fView"><option value="all">Mọi lần làm</option><option value="latest">Lần mới nhất của mỗi SV</option><option value="best">Lần điểm cao nhất của mỗi SV</option></select></div>
+      <div class="muted small" id="countLine" style="padding-bottom:10px"></div>
+    </div>
+    <div class="tablewrap" style="margin-top:12px">
+      <table id="tbl"><thead><tr>
+        <th class="sort" data-k="stt">STT</th><th class="sort" data-k="name">Họ và tên</th><th class="sort" data-k="studentId">Mã SV</th>
+        <th class="sort" data-k="dob">Ngày sinh</th><th class="sort" data-k="classCourse">Lớp + Khoá</th><th class="sort num" data-k="attemptNo">Lần</th>
+        <th class="sort" data-k="submittedAt">Nộp lúc</th><th class="sort num" data-k="durationMin">Phút</th><th class="sort num" data-k="leaves">Rời trang</th>
+        <th class="sort num" data-k="finalScore">Điểm</th><th class="sort" data-k="passed">Kết quả</th>
+      </tr></thead><tbody></tbody></table>
+    </div>
+  </div>
+</main>
+
+<div class="modal wide hidden" id="mDetail"><div class="box" id="detailBox"></div></div>
+<div class="modal wide hidden" id="mRubric"><div class="box" id="rubricBox"></div></div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="js/config.js"></script>
+<script src="js/exam-data.js"></script>
+<script>if (!window.APP_CONFIG.API_URL) document.write('<script src="js/demo-key.js"><\/script>');</script>
+<script src="js/grader.js"></script>
+<script src="js/api.js"></script>
+<script src="js/common.js"></script>
+<script src="js/teacher.js"></script>
+</body>
+</html>
