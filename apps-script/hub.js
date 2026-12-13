@@ -134,7 +134,7 @@ function previewAction_(app, req) {
   if (a === "progress") return { lessons: (app.exam.lessons || []).map(function (l) { return { id: l.id, attempts: 0, best: null, passed: false, unlocked: true }; }) };
   if (a === "start") {
     var l = (app.type === "vocab" || app.type === "practice") ? lessonOf_(app, req.lesson) : null;
-    return { sessionId: "preview-" + Utilities.getUuid(), startedAt: now, attemptNo: 1, passedBefore: false, durationMin: l ? l.durationMin : (app.durationMin || 90) };
+    return { sessionId: "preview-" + Utilities.getUuid(), startedAt: now, attemptNo: 1, passedBefore: false, durationMin: l ? l.durationMin : (app.durationMin || 120) };
   }
   if (a === "submit") {
     var st = { name: clean_((req.student || {}).name, 80) || "GV xem thử", dob: clean_((req.student || {}).dob, 10), studentId: "GV-XEMTHU",
@@ -210,7 +210,7 @@ function start_(app, req) {
   finally { lock.releaseLock(); }
   var prev = all_(app).filter(function (r) { return r.student.studentId === st.studentId && (!lesson || r.lesson === lesson.id); });
   return { sessionId: id, startedAt: now, attemptNo: prev.length + 1, passedBefore: prev.some(function (r) { return r.passed; }),
-    durationMin: lesson ? lesson.durationMin : (app.durationMin || 90) };
+    durationMin: lesson ? lesson.durationMin : (app.durationMin || 120) };
 }
 
 function submit_(app, req) {
@@ -233,7 +233,7 @@ function submit_(app, req) {
   if (isNaN(dur)) dur = Number(req.clientDurationMin) || 0;
 
   var grading = app.type === "practice" ? gradePractice_(lesson, req.practice) : lesson ? gradeVocab_(app, lesson, answers) : gradeTranslation_(app, answers);
-  var limit = lesson ? lesson.durationMin : (app.durationMin || 90);
+  var limit = lesson ? lesson.durationMin : (app.durationMin || 120);
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
     var prev = all_(app).filter(function (r) { return r.student.studentId === st.studentId && (!lesson || r.lesson === lesson.id); });
@@ -357,7 +357,7 @@ function hub_delete(pw, appId, id) {
   try { var f = find_(app, id); subSheet_(app).deleteRow(f.row); } finally { lock.releaseLock(); }
   return true;
 }
-function hub_appMeta(pw, appId) { auth_(pw); var a = getApp_(appId); return { id: a.id, name: a.name, url: a.url, type: a.type, exam: a.exam, passMark: a.passMark || 7, durationMin: a.durationMin || 90 }; }
+function hub_appMeta(pw, appId) { auth_(pw); var a = getApp_(appId); return { id: a.id, name: a.name, url: a.url, type: a.type, exam: a.exam, passMark: a.passMark || 7, durationMin: a.durationMin || 120 }; }
 
 /* ===================== GỌI AI ===================== */
 function callAI_(prompt) {

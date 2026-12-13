@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Serif:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css?v=12">
+<link rel="stylesheet" href="../css/style.css?v=13">
 </head>
 <body>
 <header class="masthead">
@@ -20,7 +20,7 @@
 <main class="wrap narrow stack">
   <div class="card">
     <h1>Chọn tuần luyện tập</h1>
-    <p class="muted">Mỗi tuần gồm 2–3 bài dịch (Anh → Việt và Việt → Anh), làm trong <b>90 phút</b>. Bài được chấm theo 5 tiêu chí (Mẫu 8-TNN), thang điểm 10. <b>Dưới 7,0 phải làm lại cho đến khi đạt.</b> Trong lúc làm bài không được rời khỏi trang.</p>
+    <p class="muted">Mỗi tuần gồm 2–3 bài dịch (Anh → Việt và Việt → Anh), làm trong <b>120 phút</b>. Bài được chấm theo 5 tiêu chí (Mẫu 8-TNN), thang điểm 10. <b>Dưới 7,0 phải làm lại cho đến khi đạt.</b> Trong lúc làm bài không được rời khỏi trang.</p>
     <div class="lessons" id="weeks"></div>
   </div>
   <div class="card">
@@ -32,14 +32,14 @@
     </div>
   </div>
 </main>
-<script src="data/weeks.js?v=12"></script>
+<script src="data/weeks.js?v=13"></script>
 <script>
   document.getElementById("weeks").innerHTML = window.WEEKS.map(function (w) {
     var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
     var n = w.texts.reduce(function (a, t) { return a + t.n; }, 0);
     return '<div class="lesson"><div class="num">' + esc(w.label.replace("Tuần ", "").split(/[,&]/)[0].trim()) + '</div><div class="info"><b>' + esc(w.label + " – " + w.theme) + '</b>' +
       w.texts.map(function (t) { return '<div class="small">' + esc(t.title) + '</div>'; }).join("") +
-      '<div class="muted small" style="margin-top:4px">' + w.texts.length + ' bài · ' + n + ' đoạn · 90 phút</div></div>' +
+      '<div class="muted small" style="margin-top:4px">' + w.texts.length + ' bài · ' + n + ' đoạn · 120 phút</div></div>' +
       '<a class="btn sm" href="lam-bai.html?w=' + encodeURIComponent(w.id) + '">Làm bài</a></div>';
   }).join("");
 </script>

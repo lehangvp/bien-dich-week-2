@@ -22,7 +22,7 @@ apps = {
     exam["id"]: {
         "id": exam["id"], "name": "[Nâng cao] Biên dịch – " + exam["title"], "type": "translation",
         "url": "https://lehangvp.github.io/bien-dich-week-2/",
-        "durationMin": 90, "passMark": 7.0, "showKeyOnlyWhenPassed": True,
+        "durationMin": 120, "passMark": 7.0, "showKeyOnlyWhenPassed": True,
         "exam": exam, "key": key,
     }
 }
@@ -55,7 +55,7 @@ def build_vocab(src, app_id, title, name, folder, pass_mark, max_leaves):
         + json.dumps(vexam, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
 
 # ---------- LUYỆN TẬP nhiều dạng bài (thẻ, ghép cặp, trắc nghiệm, đúng/sai, điền từ, viết, sắp xếp) ----------
-VER = "12"
+VER = "13"
 def is_en(x): return not re.search(r"[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]", x, re.I)
 def practice_from_test(src):
     spec = importlib.util.spec_from_file_location("p" + str(abs(hash(src))), root / src)
@@ -139,7 +139,7 @@ for m in MODS:
                     gaps.append({"p": sen[:mt.start()] + "___" + sen[mt.end():], "a": [mt.group(0)], "x": (mm if tl == "en" else t)}); break
     exam = {"id": mid, "title": "Module %d – %s" % (n, MOD_TITLE[n]), "subtitle": "English Translation · Translation Practice", "texts": texts}
     apps[mid] = {"id": mid, "name": "[Biên dịch TA] Module %d – %s" % (n, MOD_TITLE[n]), "type": "translation",
-        "url": "https://lehangvp.github.io/bien-dich-week-2/%s/lam-bai.html?w=%s" % (BD, mid), "durationMin": 90, "passMark": 7.0,
+        "url": "https://lehangvp.github.io/bien-dich-week-2/%s/lam-bai.html?w=%s" % (BD, mid), "durationMin": 120, "passMark": 7.0,
         "showKeyOnlyWhenPassed": True, "exam": exam, "key": key, "teacherNotes": tnotes, "markingGuide": "\n".join(m["marking"])}
     (root / BD / "data" / (mid + ".js")).write_text("/* Đề %s – chỉ văn bản nguồn, KHÔNG có đáp án */\nwindow.EXAM = %s;\n" % (mid, json.dumps(exam, ensure_ascii=False, indent=1)), encoding="utf-8")
     bd_index.append({"id": mid, "n": n, "title": MOD_TITLE[n], "texts": [{"title": t["title"], "n": len(t["segments"])} for t in texts]})
@@ -153,7 +153,7 @@ write_practice("BD-VOCAB", "Biên dịch tiếng Anh – Luyện từ vựng Mod
      "SUB": "Biên dịch tiếng Anh · English Translation", "INTRO": "6 bài luyện, mỗi bài là bảng Vocabulary của một Module (Module 3–8), gồm nhiều dạng: thẻ ghi nhớ, ghép cặp, trắc nghiệm, đúng/sai, điền từ trong câu của bài đọc, nhớ & viết, sắp xếp. Đạt 70% mới mở bài tiếp theo.",
      "BACK": "../", "BACKTXT": "Trang Biên dịch tiếng Anh"})
 
-# ---------- bài dịch theo tuần W4–15 (mỗi tuần một ứng dụng, 90 phút, đạt 7.0) ----------
+# ---------- bài dịch theo tuần W4–15 (mỗi tuần một ứng dụng, 120 phút, đạt 7.0) ----------
 w415 = json.loads(rd("private/w415_parsed.json"))
 TITLES = {
  "W04-06": ["The Vikings Wayfaring Way", "Nhận diện một “cuộc xâm lăng văn hóa” kiểu mới"],
@@ -190,7 +190,7 @@ for w in w415["weeks"]:
     exam = {"id": wid, "title": label + " – " + theme, "subtitle": "Advanced English Translation · Translation Practice", "texts": texts}
     apps[wid] = {"id": wid, "name": "[Nâng cao] Biên dịch " + label + " – " + theme, "type": "translation",
         "url": "https://lehangvp.github.io/bien-dich-week-2/w4-15/lam-bai.html?w=" + wid,
-        "durationMin": 90, "passMark": 7.0, "showKeyOnlyWhenPassed": True, "exam": exam, "key": key,
+        "durationMin": 120, "passMark": 7.0, "showKeyOnlyWhenPassed": True, "exam": exam, "key": key,
         "teacherNotes": tnotes, "markingGuide": marking}
     (root / ("w4-15/data/%s.js" % wid)).write_text("/* Đề %s – chỉ văn bản nguồn, KHÔNG có đáp án. Tự sinh bởi tools/build-gs.py */\nwindow.EXAM = %s;\n"
         % (wid, json.dumps(exam, ensure_ascii=False, indent=1)), encoding="utf-8")

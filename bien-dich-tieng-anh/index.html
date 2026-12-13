@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Serif:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css?v=12">
+<link rel="stylesheet" href="../css/style.css?v=13">
 <style>.masthead{background:#1b4d3e}.hero{background:linear-gradient(135deg,#1b4d3e,#2a6f5a);color:#fff;border-radius:16px;padding:22px}.hero p{opacity:.9;margin:6px 0 0}</style>
 </head>
 <body>
@@ -29,18 +29,18 @@
   </div>
   <div class="card">
     <h2>✍️ Bài dịch theo Module</h2>
-    <p class="muted small">Mỗi Module làm trong <b>90 phút</b>, chấm theo 5 tiêu chí (Mẫu 8-TNN), thang điểm 10. <b>Dưới 7,0 phải làm lại cho đến khi đạt.</b> Không rời khỏi trang trong lúc làm bài.</p>
+    <p class="muted small">Mỗi Module làm trong <b>120 phút</b>, chấm theo 5 tiêu chí (Mẫu 8-TNN), thang điểm 10. <b>Dưới 7,0 phải làm lại cho đến khi đạt.</b> Không rời khỏi trang trong lúc làm bài.</p>
     <div class="lessons" id="mods"></div>
   </div>
 </main>
-<script src="data/modules.js?v=12"></script>
+<script src="data/modules.js?v=13"></script>
 <script>
   var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
   document.getElementById("mods").innerHTML = window.MODULES.map(function (m) {
     var n = m.texts.reduce(function (a, t) { return a + t.n; }, 0);
     return '<div class="lesson"><div class="num">' + m.n + '</div><div class="info"><b>Module ' + m.n + ' – ' + esc(m.title) + '</b>' +
       m.texts.map(function (t) { return '<div class="small">' + esc(t.title) + '</div>'; }).join("") +
-      '<div class="muted small" style="margin-top:4px">' + m.texts.length + ' bài · ' + n + ' đoạn · 90 phút</div></div><a class="btn sm" href="lam-bai.html?w=' + encodeURIComponent(m.id) + '">Làm bài</a></div>';
+      '<div class="muted small" style="margin-top:4px">' + m.texts.length + ' bài · ' + n + ' đoạn · 120 phút</div></div><a class="btn sm" href="lam-bai.html?w=' + encodeURIComponent(m.id) + '">Làm bài</a></div>';
   }).join("");
 </script>
 </body>
