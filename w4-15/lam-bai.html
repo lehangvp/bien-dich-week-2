@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Serif:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css?v=13">
+<link rel="stylesheet" href="../css/style.css?v=14">
 </head>
 <body>
 <div id="demoBanner" class="demo-banner hidden">Chế độ chạy thử: dữ liệu chỉ lưu trên trình duyệt này, chấm bằng thuật toán tự động.</div>
@@ -137,20 +137,20 @@
 
 <div id="toast" class="toast hidden"></div>
 
-<script src="../js/config.js?v=13"></script>
+<script src="../js/config.js?v=14"></script>
 <script>window.APP_CONFIG.COURSE = "Biên dịch tiếng Anh nâng cao – SFL-TNU";</script>
 <script>
   /* Nạp đề theo tuần: lam-bai.html?w=W08 */
   (function () {
     var w = (new URLSearchParams(location.search).get("w") || "").toUpperCase().replace(/[^A-Z0-9-]/g, "");
     if (!w) { location.replace("index.html"); return; }
-    document.write('<script src="data/' + w + '.js?v=13"><\/script>');
+    document.write('<script src="data/' + w + '.js?v=14"><\/script>');
   })();
 </script>
 <script>if (!window.EXAM) { alert("Không tìm thấy đề của tuần này."); location.replace("index.html"); }</script>
-<script src="../js/grader.js?v=13"></script>
-<script src="../js/api.js?v=13"></script>
-<script src="../js/common.js?v=13"></script>
-<script src="../js/student.js?v=13"></script>
+<script src="../js/grader.js?v=14"></script>
+<script src="../js/api.js?v=14"></script>
+<script src="../js/common.js?v=14"></script>
+<script src="../js/student.js?v=14"></script>
 </body>
 </html>

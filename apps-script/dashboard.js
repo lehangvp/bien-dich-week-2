@@ -159,7 +159,7 @@
   function flat(r) {
     return { id: r.id, raw: r, stt: r.student.stt, name: r.student.name, studentId: r.student.studentId, dob: r.student.dob, classCourse: r.student.classCourse,
       lesson: r.lesson || "", attemptNo: r.attemptNo, submittedAt: r.submittedAt, durationMin: r.durationMin, leaves: r.leaves, finalScore: Number(r.finalScore), passed: !!r.passed,
-      auto: r.autoSubmitted, autoReason: r.autoReason, late: r.late,
+      auto: r.autoSubmitted, autoReason: r.autoReason, late: r.late, voided: !!(r.grading && r.grading.method === "void"),
       blocked: (r.events || []).filter(function (e) { return /^blocked_/.test(e.type); }).length };
   }
   function fillClasses() {
@@ -200,7 +200,8 @@
     if (!list.length) { tb.innerHTML = '<tr><td colspan="12" class="muted" style="text-align:center;padding:24px">Chưa có bài nộp phù hợp.</td></tr>'; return; }
     tb.innerHTML = list.map(function (r) {
       var flags = [];
-      if (r.auto) flags.push('<span class="pill bad" title="' + esc(r.autoReason) + '">Tự nộp</span>');
+      if (r.voided) flags.push('<span class="pill bad" title="' + esc(r.autoReason) + '">⛔ Huỷ – rời trang</span>');
+      else if (r.auto) flags.push('<span class="pill bad" title="' + esc(r.autoReason) + '">Tự nộp</span>');
       if (r.late) flags.push('<span class="pill bad">Quá giờ</span>');
       if (r.blocked) flags.push('<span class="pill warn" title="Thử sao chép/dán">C/V ×' + r.blocked + '</span>');
       return '<tr class="click" data-id="' + esc(r.id) + '"><td>' + esc(r.stt) + '</td><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.studentId) + '</td><td>' + esc(U.fmtDob(r.dob)) +

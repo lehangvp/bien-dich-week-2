@@ -140,7 +140,8 @@ function previewAction_(app, req) {
     var st = { name: clean_((req.student || {}).name, 80) || "GV xem thử", dob: clean_((req.student || {}).dob, 10), studentId: "GV-XEMTHU",
       classCourse: clean_((req.student || {}).classCourse, 60), stt: clean_((req.student || {}).stt, 3) };
     var answers = {}, lesson = null, grading;
-    if (app.type === "practice") { lesson = lessonOf_(app, req.lesson); grading = gradePractice_(lesson, req.practice); }
+    if (req.voided) { lesson = (app.type === "vocab" || app.type === "practice") ? lessonOf_(app, req.lesson) : null; grading = { type: app.type, method: "void", items: [], correct: 0, n: 0, percent: 0, total: 0, texts: [] }; }
+    else if (app.type === "practice") { lesson = lessonOf_(app, req.lesson); grading = gradePractice_(lesson, req.practice); }
     else if (app.type === "vocab") { lesson = lessonOf_(app, req.lesson); lesson.items.forEach(function (it) { answers[it.id] = clean_((req.answers || {})[it.id], 300); }); grading = gradeVocab_(app, lesson, answers); }
     else { app.exam.texts.forEach(function (t) { t.segments.forEach(function (sg) { answers[sg.id] = clean_((req.answers || {})[sg.id], 6000); }); }); grading = gradeTranslation_(app, answers); }
     var dur = Math.round((Date.now() - new Date(req.startedAt)) / 6000) / 10;
@@ -232,7 +233,9 @@ function submit_(app, req) {
   var now = new Date(), dur = Math.round((now - new Date(startedAt)) / 6000) / 10;
   if (isNaN(dur)) dur = Number(req.clientDurationMin) || 0;
 
-  var grading = app.type === "practice" ? gradePractice_(lesson, req.practice) : lesson ? gradeVocab_(app, lesson, answers) : gradeTranslation_(app, answers);
+  var grading = req.voided ? { type: app.type === "practice" ? "practice" : app.type === "vocab" ? "vocab" : "translation", method: "void", lesson: lesson ? lesson.id : "",
+      items: [], correct: 0, n: 0, percent: 0, total: 0, texts: [], feedback: [] }
+    : app.type === "practice" ? gradePractice_(lesson, req.practice) : lesson ? gradeVocab_(app, lesson, answers) : gradeTranslation_(app, answers);
   var limit = lesson ? lesson.durationMin : (app.durationMin || 120);
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {

@@ -103,7 +103,7 @@
     "Có <b>" + E.lessons.length + " bài luyện</b>. Mỗi bài gồm nhiều dạng: thẻ ghi nhớ, ghép cặp, chọn đáp án, đúng/sai, điền từ, nhớ & viết, sắp xếp.",
     "Sai câu nào sẽ thấy ngay đáp án và giải thích; cuối mỗi phần có bảng <b>ôn lại câu sai</b>.",
     "Điểm tính theo <b>lần trả lời đầu tiên</b> của mỗi câu. Đạt từ <b>" + PASS_PCT + "%</b> mới mở bài tiếp theo; chưa đạt thì luyện lại, không giới hạn số lần.",
-    "Thời gian mỗi bài tối đa <b>" + (E.lessons[0].durationMin || 40) + " phút</b>. Không rời khỏi trang trong lúc luyện (rời trang bị ghi lại; đến lần thứ " + MAX_LEAVES + " bài tự nộp). Không có phần nghe."
+    "Thời gian mỗi bài tối đa <b>" + (E.lessons[0].durationMin || 40) + " phút</b>. Không rời khỏi trang trong lúc luyện: mỗi lần rời trang bị ghi lại; đến lần thứ " + MAX_LEAVES + " lượt luyện <b>bị huỷ và phải luyện lại từ đầu</b>. Không có phần nghe."
   ].map(function (x) { return "<li>" + x + "</li>"; }).join("");
   var st0 = load(STUK);
   if (st0) { $("#fName").value = st0.name || ""; $("#fDob").value = st0.dob || ""; $("#fId").value = st0.studentId || ""; fillClass(st0.classCourse); $("#fStt").value = st0.stt || ""; }
@@ -422,9 +422,24 @@
   function back() { if (!S || S.phase !== "run" || !awayFrom) return; var secs = Math.round((Date.now() - awayFrom) / 1000); awayFrom = null; registerLeave(awayKind + " (" + secs + " giây)"); }
   function registerLeave(desc) {
     S.leaves++; logEv("leave", desc); updLeaves();
-    if (S.leaves >= MAX_LEAVES) { autoSubmit("Rời trang " + S.leaves + " lần (vượt quy định)"); return; }
-    $("#warnText").innerHTML = "Hệ thống ghi nhận bạn đã rời khỏi trang: <b>" + esc(desc) + "</b>.<br>Lần thứ <b>" + S.leaves + "/" + MAX_LEAVES + "</b>. Đến lần thứ " + MAX_LEAVES + " bài sẽ <b>tự động nộp</b>.";
+    if (S.leaves >= MAX_LEAVES) { voidAttempt(); return; }
+    $("#warnText").innerHTML = "Hệ thống ghi nhận bạn đã rời khỏi trang: <b>" + esc(desc) + "</b>.<br>Lần thứ <b>" + S.leaves + "/" + MAX_LEAVES + "</b>. Đến lần thứ " + MAX_LEAVES + " bài sẽ <b>bị huỷ và phải luyện lại từ đầu</b>.";
     $("#mWarn").classList.remove("hidden");
+  }
+  function voidAttempt() {
+    if (submitting || !S) return;
+    submitting = true; clearInterval(tick); logEv("void", "Rời trang " + S.leaves + " lần – huỷ bài");
+    var lid = S.lesson, payload = { sessionId: S.sessionId, startedAt: S.startedAt, student: S.student, lesson: S.lesson, practice: itemsOut(), leaves: S.leaves, events: S.events,
+      autoSubmitted: true, autoReason: "Rời trang " + S.leaves + " lần – bài bị huỷ, luyện lại từ đầu", voided: true };
+    stu = S.student; S.phase = "voided"; persist();
+    $("#warnText").innerHTML = "Bạn đã rời khỏi trang <b>" + S.leaves + " lần</b>. Theo quy định, <b>lượt luyện này bị huỷ</b> và bạn phải <b>luyện lại bài từ đầu</b>.";
+    var btn = $("#btnWarnOk"); btn.textContent = "Đang ghi nhận…"; btn.disabled = true; $("#mWarn").classList.remove("hidden");
+    var go = function () {
+      try { localStorage.removeItem(SK); } catch (e) {}
+      S = null; submitting = false; btn.disabled = false; btn.textContent = "Luyện lại từ đầu";
+      btn.onclick = function () { $("#mWarn").classList.add("hidden"); btn.textContent = "Tôi hiểu, quay lại luyện tập"; btn.onclick = function () { $("#mWarn").classList.add("hidden"); }; show("scr-list"); startLesson(lid, null); };
+    };
+    api("submit", payload).then(go, go);
   }
   function autoSubmit(reason) { if (submitting) return; $("#mWarn").classList.add("hidden"); U.toast("Bài được tự động nộp: " + reason, 6000); submit(true, reason); }
   $("#btnWarnOk").onclick = function () { $("#mWarn").classList.add("hidden"); };
@@ -440,6 +455,7 @@
   /* ---------- khởi động ---------- */
   var saved = load(SK);
   if (saved && saved.phase === "run") { S = saved; stu = S.student; if (Date.now() >= S.deadline) { enterRun(); autoSubmit("Hết thời gian luyện tập"); } else { enterRun(); registerLeave("Tải lại / mở lại trang"); } }
+  else if (saved && saved.phase === "voided") { localStorage.removeItem(SK); show("scr-info"); }
   else if (saved && saved.phase === "submitting") { S = saved; stu = S.student; submitting = true; send(); }
   else show("scr-info");
 })();

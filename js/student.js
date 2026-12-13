@@ -40,7 +40,7 @@
     $("#rulesList").innerHTML = [
       "Thời gian làm bài: <b>" + C.DURATION_MIN + " phút</b>, tính từ lúc bấm “Bắt đầu”. Hết giờ bài tự động nộp.",
       "Được phép <b>nộp bài sớm</b>; trước khi nộp có màn hình xem lại toàn bộ bài.",
-      "<b>Không rời khỏi trang</b> (chuyển tab, mở ứng dụng khác, tải lại trang). Mỗi lần rời trang đều bị ghi lại và cảnh báo; đến lần thứ <b>" + C.MAX_LEAVES + "</b> bài tự động nộp.",
+      "<b>Không rời khỏi trang</b> (chuyển tab, mở ứng dụng khác, tải lại trang). Mỗi lần rời trang đều bị ghi lại và cảnh báo; đến lần thứ <b>" + C.MAX_LEAVES + "</b> bài <b>bị huỷ và phải làm lại từ đầu</b> (bài trắng, tính lại " + C.DURATION_MIN + " phút).",
       C.BLOCK_COPY_PASTE ? "Không được sao chép, dán văn bản hay dùng công cụ dịch máy." : "Không dùng công cụ dịch máy.",
       "Chấm theo 5 tiêu chí (Mẫu 8-TNN), thang điểm 10. Điểm tối thiểu <b>" + C.PASS_MARK.toFixed(1) + "</b>; dưới mức này phải <b>làm lại cho đến khi đạt</b>."
     ].map(function (x) { return "<li>" + x + "</li>"; }).join("");
@@ -190,9 +190,9 @@
   }
   function registerLeave(desc) {
     S.leaves++; logEv("leave", desc); updLeaves();
-    if (S.leaves >= C.MAX_LEAVES) { autoSubmit("Rời trang " + S.leaves + " lần (vượt quy định)"); return; }
+    if (S.leaves >= C.MAX_LEAVES) { voidAttempt(); return; }
     $("#warnText").innerHTML = "Hệ thống ghi nhận bạn đã rời khỏi trang làm bài: <b>" + esc(desc) + "</b>.<br>Đây là lần thứ <b>" + S.leaves + "/" + C.MAX_LEAVES +
-      "</b>. Đến lần thứ " + C.MAX_LEAVES + ", bài làm sẽ <b>tự động nộp</b>. Mọi lần rời trang đều được báo cho giảng viên.";
+      "</b>. Đến lần thứ " + C.MAX_LEAVES + ", bài sẽ <b>bị huỷ và phải làm lại từ đầu</b>. Mọi lần rời trang đều được báo cho giảng viên.";
     $("#mWarn").classList.remove("hidden");
   }
   document.addEventListener("visibilitychange", function () {
@@ -238,6 +238,27 @@
   $("#btnSubmit").onclick = function () { $("#mReview").classList.add("hidden"); submit(false, ""); };
   $("#btnWarnOk").onclick = function () { $("#mWarn").classList.add("hidden"); };
   $("#btnOther").onclick = function () { var ids = E.texts.map(function (t) { return t.id; }); var i = ids.indexOf(S.activeText); switchText(ids[(i + 1) % ids.length]); };
+
+  /* Rời trang quá số lần cho phép → huỷ bài, làm lại từ đầu */
+  function voidAttempt() {
+    if (submitting || !S) return;
+    submitting = true; clearInterval(tick);
+    Array.prototype.forEach.call(document.querySelectorAll("#segments textarea"), function (ta) { S.answers[ta.dataset.id] = ta.value; });
+    logEv("void", "Rời trang " + S.leaves + " lần – huỷ bài");
+    var stu = S.student, payload = { sessionId: S.sessionId, startedAt: S.startedAt, student: S.student, answers: S.answers, leaves: S.leaves, events: S.events,
+      autoSubmitted: true, autoReason: "Rời trang " + S.leaves + " lần – bài bị huỷ, làm lại từ đầu", voided: true };
+    S.phase = "voided"; persist();
+    $("#mReview").classList.add("hidden");
+    $("#warnText").innerHTML = "Bạn đã rời khỏi trang làm bài <b>" + S.leaves + " lần</b>. Theo quy chế, <b>bài này bị huỷ</b> (giảng viên vẫn thấy lần làm này) và bạn phải <b>làm lại từ đầu</b> với bài trắng và thời gian " + C.DURATION_MIN + " phút mới.";
+    var btn = $("#btnWarnOk"); btn.textContent = "Đang ghi nhận…"; btn.disabled = true;
+    $("#mWarn").classList.remove("hidden");
+    var go = function () {
+      try { localStorage.removeItem(SK); } catch (e) {}
+      S = null; submitting = false; btn.disabled = false; btn.textContent = "Làm lại từ đầu";
+      btn.onclick = function () { $("#mWarn").classList.add("hidden"); btn.textContent = "Tôi hiểu, quay lại làm bài"; btn.onclick = function () { $("#mWarn").classList.add("hidden"); }; show("scr-info"); startAttempt(stu, null); };
+    };
+    API.submit(payload).then(go, go);
+  }
 
   function autoSubmit(reason) {
     if (submitting) return;
@@ -292,6 +313,8 @@
     S = saved;
     if (Date.now() >= S.deadline) { enterExam(); autoSubmit("Hết giờ làm bài"); }
     else { enterExam(); registerLeave("Tải lại / mở lại trang làm bài"); }
+  } else if (saved && saved.phase === "voided") {
+    localStorage.removeItem(SK); show("scr-info");
   } else if (saved && saved.phase === "submitting") {
     S = saved; submitting = true; sendPayload();
   } else {

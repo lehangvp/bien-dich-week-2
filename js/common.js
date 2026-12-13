@@ -35,6 +35,7 @@ window.U = (function () {
   var PROV = { claude: "Claude", openai: "OpenAI", gemini: "Gemini" };
   function methodText(m) {
     m = String(m || "");
+    if (m === "void") return "Bài bị huỷ do rời trang quá số lần cho phép – không chấm";
     if (m.indexOf("ai") === 0) { var p = m.split(":")[1]; return "Chấm theo tiêu chí bằng AI" + (p ? " (" + (PROV[p] || p) + ")" : "") + ", đối chiếu đáp án"; }
     return "Chấm tự động bằng thuật toán đối chiếu đáp án (ước lượng)";
   }
@@ -118,6 +119,8 @@ window.U = (function () {
   }
 
   function renderResult(r, opts) {
+    if (r.grading && r.grading.method === "void") return '<div class="card"><div class="verdict fail">⛔ BÀI BỊ HUỶ – RỜI TRANG QUÁ SỐ LẦN CHO PHÉP</div><p>' + esc(r.autoReason) + '. Lần làm này không được chấm (0 điểm); sinh viên phải làm lại từ đầu.</p>' +
+      '<p class="muted small">' + esc(r.student.name) + ' · Mã SV ' + esc(r.student.studentId) + ' · Lần ' + r.attemptNo + ' · ' + esc(fmtDate(r.submittedAt)) + ' · đã làm ' + r.durationMin + ' phút</p></div>';
     if (r.grading && r.grading.type === "practice") return renderPracticeResult(r, opts);
     if (r.grading && r.grading.type === "vocab") return renderVocabResult(r, opts);
     opts = opts || {};
