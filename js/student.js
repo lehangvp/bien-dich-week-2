@@ -9,6 +9,14 @@
   var tick = null, warned = {}, submitting = false, blurTimer = null, awayFrom = null, awayKind = "";
 
   /* ---------- lưu trữ ---------- */
+
+  /* Lớp: Ngôn ngữ Anh 1 (A) … 15 (O); Khoá do SV tự điền */
+  (function () {
+    var sc = document.getElementById("fClass");
+    for (var i = 1; i <= 15; i++) { var o = document.createElement("option"); o.value = o.textContent = "Ngôn ngữ Anh " + i + " (" + String.fromCharCode(64 + i) + ")"; sc.appendChild(o); }
+  })();
+  function classCourseOf() { var c = document.getElementById("fClass").value, k = document.getElementById("fKhoa").value.trim().toUpperCase(); return c && k ? c + " – " + k : ""; }
+  function fillClass(cc) { var m = String(cc || "").split(" – "); document.getElementById("fClass").value = m[0] || ""; document.getElementById("fKhoa").value = m.slice(1).join(" – "); }
   function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function persist() { if (S) store(SK, S); }
@@ -38,17 +46,17 @@
     ].map(function (x) { return "<li>" + x + "</li>"; }).join("");
 
     var st = load(STUK);
-    if (st) { $("#fName").value = st.name || ""; $("#fDob").value = st.dob || ""; $("#fId").value = st.studentId || ""; $("#fClass").value = st.classCourse || ""; $("#fStt").value = st.stt || ""; $("#hId").value = st.studentId || ""; $("#hDob").value = st.dob || ""; }
+    if (st) { $("#fName").value = st.name || ""; $("#fDob").value = st.dob || ""; $("#fId").value = st.studentId || ""; fillClass(st.classCourse); $("#fStt").value = st.stt || ""; $("#hId").value = st.studentId || ""; $("#hDob").value = st.dob || ""; }
 
     $("#infoForm").addEventListener("submit", function (e) {
       e.preventDefault();
       var stu = { name: $("#fName").value.trim().replace(/\s+/g, " "), dob: $("#fDob").value, studentId: $("#fId").value.trim().toUpperCase(),
-        classCourse: $("#fClass").value.trim(), stt: $("#fStt").value };
+        classCourse: classCourseOf(), stt: $("#fStt").value };
       var miss = [];
       if (stu.name.split(" ").length < 2) miss.push("họ và tên đầy đủ");
       if (!stu.dob) miss.push("ngày sinh");
       if (stu.studentId.length < 4) miss.push("mã sinh viên");
-      if (!stu.classCourse) miss.push("lớp + khoá");
+      if (!$("#fClass").value) miss.push("lớp"); if (!$("#fKhoa").value.trim()) miss.push("khoá");
       if (!stu.stt) miss.push("số thứ tự");
       if (!$("#fAgree").checked) miss.push("xác nhận quy chế");
       if (miss.length) { $("#infoErr").textContent = "Vui lòng điền/chọn: " + miss.join(", ") + "."; return; }

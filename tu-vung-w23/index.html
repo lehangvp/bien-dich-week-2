@@ -8,7 +8,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Serif:wght@400;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="../css/style.css?v=6">
+<link rel="stylesheet" href="../css/style.css?v=7">
 </head>
 <body>
 <header class="masthead" id="masthead">
@@ -31,7 +31,8 @@
       <div class="grid2">
         <div class="field"><label for="fDob">Ngày, tháng, năm sinh</label><input type="date" id="fDob"></div>
         <div class="field"><label for="fId">Mã sinh viên</label><input type="text" id="fId" autocapitalize="characters" placeholder="VD: DTZ2253220101"></div>
-        <div class="field"><label for="fClass">Lớp + Khoá</label><input type="text" id="fClass" placeholder="VD: Ngôn ngữ Anh A – K20"></div>
+        <div class="field"><label for="fClass">Lớp</label><select id="fClass"><option value="">– Chọn lớp –</option></select></div>
+        <div class="field"><label for="fKhoa">Khoá</label><input type="text" id="fKhoa" autocapitalize="characters" placeholder="VD: K20"></div>
         <div class="field"><label for="fStt">Số thứ tự</label><select id="fStt"><option value="">– Chọn STT –</option></select></div>
       </div>
       <div class="rules"><b>Quy chế làm bài</b><ul id="rulesList"></ul></div>
@@ -96,10 +97,10 @@
 </div>
 <div id="toast" class="toast hidden"></div>
 
-<script src="../js/config.js?v=6"></script>
-<script src="vocab-data.js?v=6"></script>
-<script src="../js/grader.js?v=6"></script>
-<script src="../js/common.js?v=6"></script>
-<script src="vocab.js?v=6"></script>
+<script src="../js/config.js?v=7"></script>
+<script src="vocab-data.js?v=7"></script>
+<script src="../js/grader.js?v=7"></script>
+<script src="../js/common.js?v=7"></script>
+<script src="vocab.js?v=7"></script>
 </body>
 </html>

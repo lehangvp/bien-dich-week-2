@@ -9,6 +9,14 @@
   var SK = "tpv_state_" + E.id, STUK = "tp_student_v1";
   var S = null, stu = null, prog = null, tick = null, warned = {}, submitting = false, blurTimer = null, awayFrom = null, awayKind = "";
 
+
+  /* Lớp: Ngôn ngữ Anh 1 (A) … 15 (O); Khoá do SV tự điền */
+  (function () {
+    var sc = document.getElementById("fClass");
+    for (var i = 1; i <= 15; i++) { var o = document.createElement("option"); o.value = o.textContent = "Ngôn ngữ Anh " + i + " (" + String.fromCharCode(64 + i) + ")"; sc.appendChild(o); }
+  })();
+  function classCourseOf() { var c = document.getElementById("fClass").value, k = document.getElementById("fKhoa").value.trim().toUpperCase(); return c && k ? c + " – " + k : ""; }
+  function fillClass(cc) { var m = String(cc || "").split(" – "); document.getElementById("fClass").value = m[0] || ""; document.getElementById("fKhoa").value = m.slice(1).join(" – "); }
   function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
   function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
   function persist() { if (S) store(SK, S); }
@@ -39,16 +47,16 @@
     "Thứ tự đáp án trắc nghiệm được xáo trộn mỗi lần làm. Đáp án đúng chỉ hiện khi bạn đã đạt bài đó."
   ].map(function (x) { return "<li>" + x + "</li>"; }).join("");
   var st0 = load(STUK);
-  if (st0) { $("#fName").value = st0.name || ""; $("#fDob").value = st0.dob || ""; $("#fId").value = st0.studentId || ""; $("#fClass").value = st0.classCourse || ""; $("#fStt").value = st0.stt || ""; }
+  if (st0) { $("#fName").value = st0.name || ""; $("#fDob").value = st0.dob || ""; $("#fId").value = st0.studentId || ""; fillClass(st0.classCourse); $("#fStt").value = st0.stt || ""; }
 
   $("#infoForm").addEventListener("submit", function (e) {
     e.preventDefault();
     var s = { name: $("#fName").value.trim().replace(/\s+/g, " "), dob: $("#fDob").value, studentId: $("#fId").value.trim().toUpperCase(),
-      classCourse: $("#fClass").value.trim(), stt: $("#fStt").value };
+      classCourse: classCourseOf(), stt: $("#fStt").value };
     var miss = [];
     if (s.name.split(" ").length < 2) miss.push("họ và tên đầy đủ");
     if (!s.dob) miss.push("ngày sinh"); if (s.studentId.length < 4) miss.push("mã sinh viên");
-    if (!s.classCourse) miss.push("lớp + khoá"); if (!s.stt) miss.push("số thứ tự");
+    if (!$("#fClass").value) miss.push("lớp"); if (!$("#fKhoa").value.trim()) miss.push("khoá"); if (!s.stt) miss.push("số thứ tự");
     if (!$("#fAgree").checked) miss.push("xác nhận quy chế");
     if (miss.length) { $("#infoErr").textContent = "Vui lòng điền/chọn: " + miss.join(", ") + "."; return; }
     $("#infoErr").textContent = ""; stu = s; store(STUK, s); openList();
