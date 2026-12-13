@@ -379,7 +379,11 @@ function gradeText_(app, t, answers) {
     "- Sai số liệu, năm, tên riêng, thuật ngữ chuyên ngành là lỗi chính xác. Đổi đơn vị đo (dặm/feet → km/m) đúng hoặc giữ nguyên đơn vị gốc đều được.",
     "- Nếu bản dịch có dấu hiệu dịch máy (văn phong máy, sai ngữ cảnh kiểu Google Translate) hoặc chép văn bản nguồn, chấm theo mức Trung bình/Kém của Accuracy.",
     "- Viết nhận xét bằng tiếng Việt, cụ thể, có dẫn ví dụ lỗi và gợi ý sửa ngắn gọn.",
-    "", "TIÊU CHÍ (Mẫu 8-TNN):", rub, "", "BÀI LÀM (" + t.title + "):", segs, "",
+    "", "TIÊU CHÍ (Mẫu 8-TNN):", rub, "",
+    (app.markingGuide ? "HƯỚNG DẪN CHẤM BỔ SUNG CỦA GIẢNG VIÊN (dùng để quyết định mức trừ điểm trong từng tiêu chí):\n" + app.markingGuide + "\n" : ""),
+    (app.teacherNotes && app.teacherNotes[t.id] ? "GHI CHÚ CHẤM RIÊNG CHO BÀI NÀY (thuật ngữ bắt buộc, lỗi hay gặp):\n" + app.teacherNotes[t.id] + "\n" : ""),
+    "Đáp án tham khảo có thể kèm dòng ★ (cấu trúc → cách chuyển dịch, cấu trúc tương đương): mọi cấu trúc tương đương đều được chấp nhận.",
+    "", "BÀI LÀM (" + t.title + "):", segs, "",
     'Trả về DUY NHẤT JSON đúng cấu trúc: {"criteria":{"accuracy":{"score":0,"comment":""},"choice":{"score":0,"comment":""},"register":{"score":0,"comment":""},"grammar":{"score":0,"comment":""},"shifts":{"score":0,"comment":""}},' +
     '"feedback":["2–4 nhận xét tổng quát"],"notes":{"<mã đoạn>":"lỗi chính và gợi ý sửa (chỉ ghi cho đoạn có lỗi đáng kể, tối đa 2 câu)"}}'
   ].join("\n");
@@ -391,7 +395,7 @@ function gradeText_(app, t, answers) {
     crit[c.key] = { score: sc, comment: String(v.comment || "").slice(0, 600) };
   });
   var tot = Grader.r1((crit.accuracy.score + crit.choice.score + crit.register.score + crit.grammar.score + crit.shifts.score) / 5);
-  var notes = {}; Object.keys(o.notes || {}).forEach(function (k) { if (/^T\d-\d\d$/.test(k)) notes[k] = String(o.notes[k]).slice(0, 400); });
+  var notes = {}; Object.keys(o.notes || {}).forEach(function (k) { if (/^T\d-\d\d+$/.test(k)) notes[k] = String(o.notes[k]).slice(0, 400); });
   return { id: t.id, title: t.title, criteria: crit, total: tot, band: Grader.bandOf(tot).name, provider: res.provider,
     feedback: (o.feedback || []).slice(0, 5).map(function (x) { return String(x).slice(0, 400); }), notes: notes, method: "ai" };
 }

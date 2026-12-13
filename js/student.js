@@ -4,7 +4,7 @@
 (function () {
   "use strict";
   var C = window.APP_CONFIG, E = window.EXAM, $ = U.$, esc = U.esc;
-  var SK = "tp_state_v1", STUK = "tp_student_v1", LASTK = "tp_last_result_v1";
+  var SK = E.id === "W2-GEOGRAPHY" ? "tp_state_v1" : "tp_state_v1_" + E.id, STUK = "tp_student_v1", LASTK = "tp_last_result_v1_" + E.id;
   var S = null;               // trạng thái bài đang làm
   var tick = null, warned = {}, submitting = false, blurTimer = null, awayFrom = null, awayKind = "";
 
@@ -26,9 +26,9 @@
     if (API.DEMO) $("#demoBanner").classList.remove("hidden");
     $("#courseLine").textContent = C.COURSE + " · " + C.LECTURER;
     $("#examTitle").textContent = E.title;
-    $("#examSub").textContent = E.subtitle + " · " + E.texts.length + " bài dịch · " + C.DURATION_MIN + " phút";
+    $("#examSub").textContent = E.subtitle + " · " + E.texts.length + " bài dịch · " + E.texts.reduce(function (n, t) { return n + t.segments.length; }, 0) + " đoạn · " + C.DURATION_MIN + " phút";
     var sel = $("#fStt");
-    for (var i = 1; i <= 100; i++) { var o = document.createElement("option"); o.value = o.textContent = (i < 10 ? "0" : "") + i; sel.appendChild(o); }
+    for (var i = 1; i <= 300; i++) { var o = document.createElement("option"); o.value = o.textContent = (i < 10 ? "0" : "") + i; sel.appendChild(o); }
     $("#rulesList").innerHTML = [
       "Thời gian làm bài: <b>" + C.DURATION_MIN + " phút</b>, tính từ lúc bấm “Bắt đầu”. Hết giờ bài tự động nộp.",
       "Được phép <b>nộp bài sớm</b>; trước khi nộp có màn hình xem lại toàn bộ bài.",
@@ -108,7 +108,7 @@
     var tabs = $("#textTabs"); tabs.innerHTML = "";
     E.texts.forEach(function (t) {
       var b = document.createElement("button"); b.className = "tab"; b.dataset.t = t.id;
-      b.textContent = t.id === "T1" ? "Text 1 · Việt → Anh" : "Text 2 · Anh → Việt";
+      b.textContent = t.id.replace("T", "Text ") + " · " + (t.direction === "vi-en" ? "Việt → Anh" : "Anh → Việt");
       b.onclick = function () { switchText(t.id); }; tabs.appendChild(b);
     });
     var box = $("#segments"); box.innerHTML = "";
@@ -218,7 +218,7 @@
     all.forEach(function (x, i) {
       var v = (S.answers[x.s.id] || "").trim(), li = document.createElement("li");
       var idx = x.t.segments.indexOf(x.s) + 1;
-      li.innerHTML = "<span>" + esc(x.t.id === "T1" ? "Text 1" : "Text 2") + " – Đoạn " + idx + "</span>" +
+      li.innerHTML = "<span>" + esc(x.t.id.replace("T", "Text ")) + " – Đoạn " + idx + "</span>" +
         (v ? '<span class="pill ok">' + U.words(v) + " từ</span>" : '<span class="pill bad">Bỏ trống</span>');
       li.onclick = function () { $("#mReview").classList.add("hidden"); switchText(x.t.id); var el = $("#seg-" + x.s.id); el.scrollIntoView({ behavior: "smooth" }); el.querySelector("textarea").focus({ preventScroll: true }); };
       ul.appendChild(li);

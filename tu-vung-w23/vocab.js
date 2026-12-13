@@ -29,7 +29,7 @@
 
   /* ---------- thông tin SV ---------- */
   var sel = $("#fStt");
-  for (var i = 1; i <= 100; i++) { var o = document.createElement("option"); o.value = o.textContent = (i < 10 ? "0" : "") + i; sel.appendChild(o); }
+  for (var i = 1; i <= 300; i++) { var o = document.createElement("option"); o.value = o.textContent = (i < 10 ? "0" : "") + i; sel.appendChild(o); }
   $("#pp1").textContent = Math.round(C.VOCAB_PASS_MARK * 10) + "%";
   $("#rulesList").innerHTML = [
     "Có <b>6 bài</b>, mỗi bài 15 câu, thời gian 15–20 phút. Hết giờ bài tự động nộp; được nộp sớm.",

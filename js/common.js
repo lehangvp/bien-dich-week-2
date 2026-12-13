@@ -95,9 +95,11 @@ window.U = (function () {
     h.push('</div>');
 
     /* bảng điểm theo tiêu chí */
-    h.push('<div class="card"><h2>Điểm theo tiêu chí</h2><p class="muted small">' + esc(methodText(g.method)) + '. Điểm mỗi bài = trung bình 5 tiêu chí; điểm tổng = trung bình 2 bài.</p>');
+    h.push('<div class="card"><h2>Điểm theo tiêu chí</h2><p class="muted small">' + esc(methodText(g.method)) + '. Điểm mỗi bài = trung bình 5 tiêu chí; điểm tổng = trung bình các bài.</p>');
     h.push('<div class="tablewrap"><table><thead><tr><th>Tiêu chí</th>');
-    g.texts.forEach(function (t) { h.push('<th class="num">' + esc(t.id === "T1" ? "Text 1 (V→A)" : "Text 2 (A→V)") + '</th>'); });
+    g.texts.forEach(function (t) {
+      var et = (E.texts || []).filter(function (x) { return x.id === t.id; })[0] || {};
+      h.push('<th class="num">' + esc(t.id.replace("T", "Text ") + (et.direction ? " (" + (et.direction === "vi-en" ? "V→A" : "A→V") + ")" : "")) + '</th>'); });
     h.push('</tr></thead><tbody>');
     Grader.RUBRIC.forEach(function (c) {
       h.push('<tr><td>' + esc(CRIT_SHORT[c.key]) + '</td>');

@@ -54,6 +54,51 @@ apps[vexam["id"]] = {"id": vexam["id"], "name": "Từ vựng W2&3 – 6 bài (đ
     "/* Đề 6 bài từ vựng – KHÔNG có đáp án (đáp án nằm trong GV Hub). Tự sinh bởi tools/build-gs.py */\nwindow.EXAM = "
     + json.dumps(vexam, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
 
+# ---------- bài dịch theo tuần W4–15 (mỗi tuần một ứng dụng, 90 phút, đạt 7.0) ----------
+w415 = json.loads(rd("private/w415_parsed.json"))
+TITLES = {
+ "W04-06": ["The Vikings Wayfaring Way", "Nhận diện một “cuộc xâm lăng văn hóa” kiểu mới"],
+ "W08": ["Limitation of Liability and Disclaimer of Warranties", "Hợp đồng thuê nhà"],
+ "W09-10": ["The Rise of the Novel", "Phong trào Thơ mới – dấu ấn đặc biệt trong dòng chảy văn học Việt Nam"],
+ "W11": ["54 Great Examples of Modern-Day Neologisms", "Một số từ lóng “hot” giới trẻ Việt Nam hay dùng"],
+ "W13": ["General Precautions & Recommendations", "Cấu tạo máy giặt cửa trên và cửa ngang"],
+ "W14-15": ["Marriage in Britain", "Baptism", "Vùng văn hóa đồng bằng Bắc Bộ"],
+}
+THEMES = {"CULTURE [1]": "Culture [1]", "BUSINESS CONTRACTS": "Business Contracts", "HISTORY OF LITERATURE": "History of Literature",
+          "HOW THE WORLD SAYS TODAY": "How the World Says Today", "MACHINES OF SOME TYPES": "Machines of Some Types", "CULTURE [2]": "Culture [2]"}
+marking = "\n".join(w415["marking"])
+week_index = []
+(root / "w4-15/data").mkdir(parents=True, exist_ok=True)
+for w in w415["weeks"]:
+    nums = [int(n) for n in w["weeks"]]
+    wid = "W%02d" % nums[0] + ("-%02d" % nums[-1] if len(nums) > 1 else "")
+    label = "Tuần " + (", ".join(str(n) for n in nums[:-1]) + " & " + str(nums[-1]) if len(nums) > 1 else str(nums[0]))
+    theme = THEMES.get(w["theme"], w["theme"])
+    texts, key, tnotes = [], {}, {}
+    for k, part in enumerate(w["parts"], 1):
+        tid = "T%d" % k
+        segs, last = [], None
+        for a, b in part["rows"]:
+            if a.startswith("★"):
+                key[last] += "\n\n" + a
+                continue
+            last = "%s-%02d" % (tid, len(segs) + 1)
+            segs.append({"id": last, "text": a})
+            key[last] = b
+        dirl = "Anh → Việt" if part["dir"] == "en-vi" else "Việt → Anh"
+        texts.append({"id": tid, "title": "Text %d (%s): %s" % (k, dirl, TITLES[wid][k - 1]), "direction": part["dir"], "segments": segs})
+        tnotes[tid] = part["note"]
+    exam = {"id": wid, "title": label + " – " + theme, "subtitle": "Advanced English Translation · Translation Practice", "texts": texts}
+    apps[wid] = {"id": wid, "name": "Biên dịch " + label + " – " + theme, "type": "translation",
+        "url": "https://lehangvp.github.io/bien-dich-week-2/w4-15/lam-bai.html?w=" + wid,
+        "durationMin": 90, "passMark": 7.0, "showKeyOnlyWhenPassed": True, "exam": exam, "key": key,
+        "teacherNotes": tnotes, "markingGuide": marking}
+    (root / ("w4-15/data/%s.js" % wid)).write_text("/* Đề %s – chỉ văn bản nguồn, KHÔNG có đáp án. Tự sinh bởi tools/build-gs.py */\nwindow.EXAM = %s;\n"
+        % (wid, json.dumps(exam, ensure_ascii=False, indent=1)), encoding="utf-8")
+    week_index.append({"id": wid, "label": label, "theme": theme, "texts": [{"title": t["title"], "n": len(t["segments"]),
+        "words": sum(len(s["text"].split()) for s in t["segments"])} for t in texts]})
+(root / "w4-15/data/weeks.js").write_text("window.WEEKS = " + json.dumps(week_index, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
+
 # ---------- trang giảng viên ----------
 html = rd("apps-script/dashboard.html")
 html = html.replace("{{CSS}}", rd("css/style.css")).replace("{{GRADER}}", rd("js/grader.js")) \

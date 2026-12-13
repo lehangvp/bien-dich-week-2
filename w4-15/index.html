@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>Biên dịch tiếng Anh nâng cao – Luyện tập Tuần 4–15</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Serif:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=6">
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <div class="logo">T</div>
+    <div><div class="t1">Biên dịch tiếng Anh nâng cao</div><div class="t2">Translation Practice · Tuần 4–15</div></div>
+  </div>
+</header>
+<main class="wrap narrow stack">
+  <div class="card">
+    <h1>Chọn tuần luyện tập</h1>
+    <p class="muted">Mỗi tuần gồm 2–3 bài dịch (Anh → Việt và Việt → Anh), làm trong <b>90 phút</b>. Bài được chấm theo 5 tiêu chí (Mẫu 8-TNN), thang điểm 10. <b>Dưới 7,0 phải làm lại cho đến khi đạt.</b> Trong lúc làm bài không được rời khỏi trang.</p>
+    <div class="lessons" id="weeks"></div>
+  </div>
+  <div class="card">
+    <h2>Các bài luyện tập khác</h2>
+    <div class="lessons">
+      <div class="lesson"><div class="num">2</div><div class="info"><b>Tuần 2 – Geography: Vietnam</b><div class="muted small">Bài dịch Việt → Anh và Anh → Việt</div></div><a class="btn sm ghost" href="../index.html">Mở</a></div>
+      <div class="lesson"><div class="num">V</div><div class="info"><b>Từ vựng & Collocation – Tuần 2 & 3</b><div class="muted small">6 bài, đạt 80% mở bài tiếp theo</div></div><a class="btn sm ghost" href="../tu-vung-w23/">Mở</a></div>
+    </div>
+  </div>
+</main>
+<script src="data/weeks.js?v=6"></script>
+<script>
+  document.getElementById("weeks").innerHTML = window.WEEKS.map(function (w) {
+    var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+    var n = w.texts.reduce(function (a, t) { return a + t.n; }, 0);
+    return '<div class="lesson"><div class="num">' + esc(w.label.replace("Tuần ", "").split(/[,&]/)[0].trim()) + '</div><div class="info"><b>' + esc(w.label + " – " + w.theme) + '</b>' +
+      w.texts.map(function (t) { return '<div class="small">' + esc(t.title) + '</div>'; }).join("") +
+      '<div class="muted small" style="margin-top:4px">' + w.texts.length + ' bài · ' + n + ' đoạn · 90 phút</div></div>' +
+      '<a class="btn sm" href="lam-bai.html?w=' + encodeURIComponent(w.id) + '">Làm bài</a></div>';
+  }).join("");
+</script>
+</body>
+</html>
