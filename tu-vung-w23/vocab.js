@@ -13,7 +13,7 @@
   /* Lớp: Ngôn ngữ Anh 1 (A) … 15 (O); Khoá do SV tự điền */
   (function () {
     var sc = document.getElementById("fClass");
-    for (var i = 1; i <= 15; i++) { var o = document.createElement("option"); o.value = o.textContent = "Ngôn ngữ Anh " + i + " (" + String.fromCharCode(64 + i) + ")"; sc.appendChild(o); }
+    for (var i = 1; i <= 15; i++) { var o = document.createElement("option"); o.value = o.textContent = "Ngôn ngữ Anh " + i + " (Ngôn ngữ Anh " + String.fromCharCode(64 + i) + ")"; sc.appendChild(o); }
   })();
   function classCourseOf() { var c = document.getElementById("fClass").value, k = document.getElementById("fKhoa").value.trim().toUpperCase(); return c && k ? c + " – " + k : ""; }
   function fillClass(cc) { var m = String(cc || "").split(" – "); document.getElementById("fClass").value = m[0] || ""; document.getElementById("fKhoa").value = m.slice(1).join(" – "); }
