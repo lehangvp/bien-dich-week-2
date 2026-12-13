@@ -4,8 +4,8 @@
 (function () {
   "use strict";
   var C = window.APP_CONFIG, E = window.EXAM, $ = U.$, esc = U.esc;
-  C.VOCAB_PASS_MARK = 8.0;           // 80%
-  var MAX_LEAVES = 3;                // bài ngắn: rời trang 3 lần thì tự nộp
+  C.VOCAB_PASS_MARK = E.passMark || 8.0;
+  var MAX_LEAVES = E.maxLeaves || 3;
   var SK = "tpv_state_" + E.id, STUK = "tp_student_v1";
   var S = null, stu = null, prog = null, tick = null, warned = {}, submitting = false, blurTimer = null, awayFrom = null, awayKind = "";
 
@@ -40,8 +40,8 @@
   for (var i = 1; i <= 300; i++) { var o = document.createElement("option"); o.value = o.textContent = (i < 10 ? "0" : "") + i; sel.appendChild(o); }
   $("#pp1").textContent = Math.round(C.VOCAB_PASS_MARK * 10) + "%";
   $("#rulesList").innerHTML = [
-    "Có <b>6 bài</b>, mỗi bài 15 câu, thời gian 15–20 phút. Hết giờ bài tự động nộp; được nộp sớm.",
-    "Phải đạt tối thiểu <b>" + Math.round(C.VOCAB_PASS_MARK * 10) + "%</b> (12/15 câu) mới mở được bài tiếp theo. Chưa đạt thì làm lại, không giới hạn số lần.",
+    "Có <b>" + E.lessons.length + " bài</b>, mỗi bài " + E.lessons[0].items.length + " câu, thời gian " + (function (d) { var lo = Math.min.apply(null, d), hi = Math.max.apply(null, d); return lo === hi ? lo : lo + "–" + hi; })(E.lessons.map(function (l) { return l.durationMin; })) + " phút. Hết giờ bài tự động nộp; được nộp sớm. Không có phần nghe.",
+    "Phải đạt tối thiểu <b>" + Math.round(C.VOCAB_PASS_MARK * 10) + "%</b> (" + Math.ceil(E.lessons[0].items.length * C.VOCAB_PASS_MARK / 10) + "/" + E.lessons[0].items.length + " câu) mới mở được bài tiếp theo. Chưa đạt thì làm lại, không giới hạn số lần.",
     "<b>Không rời khỏi trang</b> (chuyển tab, mở ứng dụng khác, tải lại trang). Mỗi lần đều bị ghi lại và cảnh báo; đến lần thứ <b>" + MAX_LEAVES + "</b> bài tự động nộp.",
     "Không sao chép, dán, tra từ điển hay dùng công cụ dịch.",
     "Thứ tự đáp án trắc nghiệm được xáo trộn mỗi lần làm. Đáp án đúng chỉ hiện khi bạn đã đạt bài đó."
@@ -213,7 +213,7 @@
     var idx = E.lessons.map(function (l) { return l.id; }).indexOf(r.lesson), next = E.lessons[idx + 1];
     var act = '<div class="row no-print" style="margin-top:14px">';
     if (r.passed && next) act += '<button class="btn ok" id="btnNext">Làm ' + esc(next.title.split(" – ")[0]) + ' →</button>';
-    if (r.passed && !next) act += '<div class="rules" style="background:var(--ok-bg);color:var(--ok)"><b>🎉 Chúc mừng! Bạn đã hoàn thành cả 6 bài.</b></div>';
+    if (r.passed && !next) act += '<div class="rules" style="background:var(--ok-bg);color:var(--ok)"><b>🎉 Chúc mừng! Bạn đã hoàn thành cả " + E.lessons.length + " bài.</b></div>';
     if (!r.passed) act += '<button class="btn danger" id="btnRedo">Làm lại ' + esc(lesson(r.lesson).title.split(" – ")[0]) + '</button>';
     act += '<button class="btn ghost" id="btnList">Danh sách bài</button></div>';
     if (!r.passed) act = '<div class="rules" style="margin-top:14px;background:var(--bad-bg);color:var(--bad)">Chưa đạt ' + Math.round(C.VOCAB_PASS_MARK * 10) + '%. Xem lại các câu sai bên dưới rồi làm lại để mở bài tiếp theo.</div>' + act;

@@ -27,32 +27,37 @@ apps = {
     }
 }
 
-# ---------- ứng dụng từ vựng W2&3 (6 bài, đạt 80% mới mở bài tiếp) ----------
+# ---------- các chuỗi bài từ vựng (đạt passMark mới mở bài tiếp) ----------
 import importlib.util, math
-spec = importlib.util.spec_from_file_location("w23", root / "private/w23_vocab_source.py")
-w23 = importlib.util.module_from_spec(spec); spec.loader.exec_module(w23)
-lessons, vkey = [], {}
-for lid, title, desc, items in w23.LESSONS:
-    pub = []
-    for i, (typ, prompt, opts, ans, hint, expl) in enumerate(items, 1):
-        iid = f"{lid}-{i:02d}"
-        q = {"id": iid, "type": typ, "prompt": prompt}
-        if opts:
-            assert ans[0] in opts, (iid, ans)
-            q["options"] = opts
-        if hint: q["hint"] = hint
-        pub.append(q)
-        vkey[iid] = {"answers": ans, "explain": expl}
-    secs = sum(45 if q["type"] == "mcq" else 75 for q in pub)
-    lessons.append({"id": lid, "title": title, "desc": desc, "durationMin": int(math.ceil(secs / 60 / 5) * 5), "items": pub})
-vexam = {"id": "W23-VOCAB", "title": "Weeks 2 & 3 – The Earth and its Belongings: Từ vựng & Collocation", "lessons": lessons}
-apps[vexam["id"]] = {"id": vexam["id"], "name": "Từ vựng W2&3 – 6 bài (đạt 80% mở bài tiếp)", "type": "vocab",
-    "url": "https://lehangvp.github.io/bien-dich-week-2/tu-vung-w23/", "passMark": 8.0, "maxLeaves": 3,
-    "showKeyOnlyWhenPassed": True, "exam": vexam, "key": vkey}
-(root / "tu-vung-w23").mkdir(exist_ok=True)
-(root / "tu-vung-w23/vocab-data.js").write_text(
-    "/* Đề 6 bài từ vựng – KHÔNG có đáp án (đáp án nằm trong GV Hub). Tự sinh bởi tools/build-gs.py */\nwindow.EXAM = "
-    + json.dumps(vexam, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
+def build_vocab(src, app_id, title, name, folder, pass_mark, max_leaves):
+    spec = importlib.util.spec_from_file_location(app_id, root / src)
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    lessons, vkey = [], {}
+    for lid, ltitle, desc, items in mod.LESSONS:
+        pub = []
+        for i, (typ, prompt, opts, ans, hint, expl) in enumerate(items, 1):
+            iid = f"{lid}-{i:02d}"
+            q = {"id": iid, "type": typ, "prompt": prompt}
+            if opts:
+                assert ans[0] in opts, (iid, ans)
+                q["options"] = opts
+            if hint: q["hint"] = hint
+            pub.append(q)
+            vkey[iid] = {"answers": ans, "explain": expl}
+        secs = sum(45 if q["type"] == "mcq" else 75 for q in pub)
+        lessons.append({"id": lid, "title": ltitle, "desc": desc, "durationMin": int(math.ceil(secs / 60 / 5) * 5), "items": pub})
+    vexam = {"id": app_id, "title": title, "passMark": pass_mark, "maxLeaves": max_leaves, "lessons": lessons}
+    apps[app_id] = {"id": app_id, "name": name, "type": "vocab", "url": "https://lehangvp.github.io/bien-dich-week-2/" + folder + "/",
+        "passMark": pass_mark, "maxLeaves": max_leaves, "showKeyOnlyWhenPassed": True, "exam": vexam, "key": vkey}
+    (root / folder).mkdir(exist_ok=True)
+    (root / folder / "vocab-data.js").write_text(
+        "/* Đề từ vựng – KHÔNG có đáp án (đáp án nằm trong GV Hub). Tự sinh bởi tools/build-gs.py */\nwindow.EXAM = "
+        + json.dumps(vexam, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
+
+build_vocab("private/w23_vocab_source.py", "W23-VOCAB", "Weeks 2 & 3 – The Earth and its Belongings: Từ vựng & Collocation",
+            "Từ vựng W2&3 – 6 bài (đạt 80% mở bài tiếp)", "tu-vung-w23", 8.0, 3)
+build_vocab("private/w415_vocab_source.py", "VOCAB-W2-15", "Từ vựng & cấu trúc dịch theo tuần – Tuần 2 đến 15",
+            "Từ vựng theo tuần 2–15 – 7 bài (đạt 70% mở bài tiếp)", "tu-vung-theo-tuan", 7.0, 3)
 
 # ---------- bài dịch theo tuần W4–15 (mỗi tuần một ứng dụng, 90 phút, đạt 7.0) ----------
 w415 = json.loads(rd("private/w415_parsed.json"))

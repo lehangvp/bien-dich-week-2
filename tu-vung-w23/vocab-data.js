@@ -1,7 +1,9 @@
-/* Đề 6 bài từ vựng – KHÔNG có đáp án (đáp án nằm trong GV Hub). Tự sinh bởi tools/build-gs.py */
+/* Đề từ vựng – KHÔNG có đáp án (đáp án nằm trong GV Hub). Tự sinh bởi tools/build-gs.py */
 window.EXAM = {
  "id": "W23-VOCAB",
  "title": "Weeks 2 & 3 – The Earth and its Belongings: Từ vựng & Collocation",
+ "passMark": 8.0,
+ "maxLeaves": 3,
  "lessons": [
   {
    "id": "L1",
