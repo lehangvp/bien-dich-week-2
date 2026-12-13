@@ -43,7 +43,7 @@
     appId = id; $("#appSel").value = id;
     gs("hub_appMeta", pw, id).then(function (m) {
       meta = m; window.EXAM = m.exam; window.APP_CONFIG.PASS_MARK = m.passMark; window.APP_CONFIG.VOCAB_PASS_MARK = m.passMark; window.APP_CONFIG.DURATION_MIN = m.durationMin;
-      var isV = m.type === "vocab";
+      var isV = m.type === "vocab" || m.type === "practice";
       $("#fLessonBox").classList.toggle("hidden", !isV); $("#progCard").classList.toggle("hidden", !isV);
       $("#fLesson").innerHTML = '<option value="">Tất cả</option>' + (isV ? m.exam.lessons.map(function (l) { return '<option value="' + l.id + '">' + esc(l.title.split(" – ")[0]) + '</option>'; }).join("") : "");
       $("#subsTitle").textContent = "Bài nộp – " + m.name; loadRows();
@@ -59,7 +59,7 @@
   function renderPreview() {
     $("#prevList").innerHTML = apps.map(function (a, i) {
       return '<div class="lesson"><div class="num">' + (i + 1) + '</div><div class="info"><b>' + esc(a.name) + '</b><div class="muted small">' +
-        (a.type === "vocab" ? "Bài từ vựng – chấm theo đáp án" : "Bài dịch – chấm bằng AI theo tiêu chí") + '</div></div>' +
+        (a.type === "practice" ? "Luyện từ vựng & cấu trúc – nhiều dạng bài" : a.type === "vocab" ? "Bài từ vựng – chấm theo đáp án" : "Bài dịch – chấm bằng AI theo tiêu chí") + '</div></div>' +
         '<div class="row" style="gap:6px">' + (a.url ? '<button class="btn sm" data-try="' + esc(a.id) + '">Làm thử như SV ↗</button>' : '') +
         '<button class="btn sm ghost" data-key="' + esc(a.id) + '">Xem đề &amp; đáp án</button></div></div>';
     }).join("");
@@ -79,7 +79,16 @@
     $("#keyBox").innerHTML = '<div class="spinner"></div>'; $("#mKey").classList.remove("hidden");
     gs("hub_appKey", pw, id).then(function (d) {
       var h = ['<div class="row"><h2 style="margin:0">' + esc(d.name) + '</h2><div class="spacer"></div><button class="btn sm ghost" onclick="window.print()">In</button><button class="btn sm ghost" id="kClose">Đóng ✕</button></div>'];
-      if (d.type === "vocab") {
+      if (d.type === "practice") {
+        d.exam.lessons.forEach(function (l) {
+          h.push('<h3 style="margin-top:18px">' + esc(l.title) + ' <span class="muted small">· ' + (l.pairs || []).length + ' cặp từ · tối đa ' + l.durationMin + ' phút</span></h3>');
+          h.push('<div class="tablewrap"><table><thead><tr><th>#</th><th>Từ / cụm từ</th><th>Nghĩa / tương đương</th></tr></thead><tbody>' + (l.pairs || []).map(function (p, i) {
+            return '<tr><td>' + (i + 1) + '</td><td><b>' + esc(p.t) + '</b></td><td>' + esc(p.m) + (p.note ? '<div class="muted small">' + esc(p.note) + '</div>' : '') + '</td></tr>'; }).join("") + '</tbody></table></div>');
+          if ((l.mcq || []).length) h.push('<h4>Câu chọn đáp án soạn sẵn</h4>' + l.mcq.map(function (q) { return '<div class="vq ok"><div class="vqp">' + esc(q.p) + '</div><div class="small key">✓ ' + esc(q.a) + '</div>' + (q.x ? '<div class="small muted">💡 ' + esc(q.x) + '</div>' : '') + '</div>'; }).join(""));
+          if ((l.gaps || []).length) h.push('<h4>Câu điền từ</h4>' + l.gaps.map(function (q) { return '<div class="vq ok"><div class="vqp">' + esc(q.p) + '</div><div class="small key">✓ ' + esc(q.a.join(" / ")) + '</div></div>'; }).join(""));
+          if ((l.typed || []).length) h.push('<h4>Câu nhớ & viết</h4>' + l.typed.map(function (q) { return '<div class="vq ok"><div class="vqp">' + esc(q.p) + '</div><div class="small key">✓ ' + esc(q.a.join(" / ")) + '</div></div>'; }).join(""));
+        });
+      } else if (d.type === "vocab") {
         d.exam.lessons.forEach(function (l) {
           h.push('<h3 style="margin-top:18px">' + esc(l.title) + ' <span class="muted small">· ' + l.items.length + ' câu · ' + l.durationMin + ' phút</span></h3>');
           l.items.forEach(function (it, i) {
@@ -202,7 +211,7 @@
     Array.prototype.forEach.call(tb.querySelectorAll("tr.click"), function (tr) { tr.onclick = function () { openDetail(tr.dataset.id); }; });
   }
   function renderProgress() {
-    if (!meta || meta.type !== "vocab") return;
+    if (!meta || (meta.type !== "vocab" && meta.type !== "practice")) return;
     var L = meta.exam.lessons, cls = $("#fClass").value, q = $("#q").value.trim().toLowerCase(), stu = {};
     rows.forEach(function (r) {
       if (cls && r.classCourse !== cls) return;
@@ -291,7 +300,7 @@
       var r = f.raw, g = r.grading, row = [r.student.stt, r.student.name, U.fmtDob(r.student.dob), r.student.studentId, r.student.classCourse, r.lesson || "", r.attemptNo, U.fmtDate(r.startedAt), U.fmtDate(r.submittedAt),
         r.durationMin, r.leaves, r.autoSubmitted ? "Có" : "", r.autoReason || "", r.late ? "Có" : ""];
       for (var i = 0; i < nT; i++) { var t = (g.texts || [])[i]; row = row.concat(t ? ["accuracy", "choice", "register", "grammar", "shifts"].map(function (k) { return U.critVal(t.criteria[k]); }).concat([t.total]) : ["", "", "", "", "", ""]); }
-      lines.push(row.concat([g.type === "vocab" ? g.percent + "% (" + g.correct + "/" + g.n + ")" : g.total, r.teacherScore, r.finalScore, r.passed ? "Đạt" : "Chưa đạt", U.methodText(g.method), r.teacherComment || ""]));
+      lines.push(row.concat([(g.type === "vocab" || g.type === "practice") ? g.percent + "% (" + g.correct + "/" + g.n + ")" : g.total, r.teacherScore, r.finalScore, r.passed ? "Đạt" : "Chưa đạt", U.methodText(g.method), r.teacherComment || ""]));
     });
     var csv = "﻿" + lines.map(function (l) { return l.map(function (v) { v = String(v == null ? "" : v); return /[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }).join(","); }).join("\r\n");
     var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));

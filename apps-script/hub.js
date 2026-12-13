@@ -133,21 +133,23 @@ function previewAction_(app, req) {
   if (a === "history") return [];
   if (a === "progress") return { lessons: (app.exam.lessons || []).map(function (l) { return { id: l.id, attempts: 0, best: null, passed: false, unlocked: true }; }) };
   if (a === "start") {
-    var l = app.type === "vocab" ? lessonOf_(app, req.lesson) : null;
+    var l = (app.type === "vocab" || app.type === "practice") ? lessonOf_(app, req.lesson) : null;
     return { sessionId: "preview-" + Utilities.getUuid(), startedAt: now, attemptNo: 1, passedBefore: false, durationMin: l ? l.durationMin : (app.durationMin || 90) };
   }
   if (a === "submit") {
     var st = { name: clean_((req.student || {}).name, 80) || "GV xem thử", dob: clean_((req.student || {}).dob, 10), studentId: "GV-XEMTHU",
       classCourse: clean_((req.student || {}).classCourse, 60), stt: clean_((req.student || {}).stt, 3) };
     var answers = {}, lesson = null, grading;
-    if (app.type === "vocab") { lesson = lessonOf_(app, req.lesson); lesson.items.forEach(function (it) { answers[it.id] = clean_((req.answers || {})[it.id], 300); }); grading = gradeVocab_(app, lesson, answers); }
+    if (app.type === "practice") { lesson = lessonOf_(app, req.lesson); grading = gradePractice_(lesson, req.practice); }
+    else if (app.type === "vocab") { lesson = lessonOf_(app, req.lesson); lesson.items.forEach(function (it) { answers[it.id] = clean_((req.answers || {})[it.id], 300); }); grading = gradeVocab_(app, lesson, answers); }
     else { app.exam.texts.forEach(function (t) { t.segments.forEach(function (sg) { answers[sg.id] = clean_((req.answers || {})[sg.id], 6000); }); }); grading = gradeTranslation_(app, answers); }
     var dur = Math.round((Date.now() - new Date(req.startedAt)) / 6000) / 10;
     var rec = { id: "preview", submittedAt: now, startedAt: clean_(req.startedAt, 40), durationMin: isNaN(dur) ? 0 : dur, late: false, lesson: lesson ? lesson.id : "",
       attemptNo: 1, student: st, leaves: Number(req.leaves) || 0, autoSubmitted: !!req.autoSubmitted, autoReason: clean_(req.autoReason, 120),
       grading: grading, teacherScore: "", teacherComment: "Bài XEM THỬ của giảng viên – không được lưu.", events: [], answers: answers, preview: true };
     finalOf_(app, rec);
-    if (lesson) { var k = {}; lesson.items.forEach(function (it) { k[it.id] = app.key[it.id]; }); rec.key = k; } else rec.key = app.key;
+    if (app.type === "practice") { /* không có đáp án riêng */ }
+    else if (lesson) { var k = {}; lesson.items.forEach(function (it) { k[it.id] = app.key[it.id]; }); rec.key = k; } else rec.key = app.key;
     return rec;
   }
   throw new Error("Hành động không hợp lệ");
@@ -195,7 +197,7 @@ function subSheet_(app) { var sh = sheet_(app.id, HEAD_VI); return sh; }
 function start_(app, req) {
   var st = cleanStudent_(req.student);
   var lesson = null;
-  if (app.type === "vocab") {
+  if (app.type === "vocab" || app.type === "practice") {
     lesson = lessonOf_(app, req.lesson);
     var prog = progress_(app, { studentId: st.studentId, dob: st.dob, _skipDob: true });
     var me = prog.lessons.filter(function (x) { return x.id === lesson.id; })[0];
@@ -216,6 +218,8 @@ function submit_(app, req) {
   if (app.type === "vocab") {
     lesson = lessonOf_(app, req.lesson);
     lesson.items.forEach(function (it) { answers[it.id] = clean_((req.answers || {})[it.id], 300); });
+  } else if (app.type === "practice") {
+    lesson = lessonOf_(app, req.lesson);
   } else {
     app.exam.texts.forEach(function (t) { t.segments.forEach(function (s) { answers[s.id] = clean_((req.answers || {})[s.id], 6000); }); });
   }
@@ -228,7 +232,7 @@ function submit_(app, req) {
   var now = new Date(), dur = Math.round((now - new Date(startedAt)) / 6000) / 10;
   if (isNaN(dur)) dur = Number(req.clientDurationMin) || 0;
 
-  var grading = lesson ? gradeVocab_(app, lesson, answers) : gradeTranslation_(app, answers);
+  var grading = app.type === "practice" ? gradePractice_(lesson, req.practice) : lesson ? gradeVocab_(app, lesson, answers) : gradeTranslation_(app, answers);
   var limit = lesson ? lesson.durationMin : (app.durationMin || 90);
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
@@ -249,6 +253,7 @@ function history_(app, req) {
 }
 function withKey_(app, r, list) {
   var same = list.filter(function (x) { return (x.lesson || "") === (r.lesson || ""); });
+  if (app.type === "practice") return r;
   if (app.showKeyOnlyWhenPassed === false || same.some(function (x) { return x.passed; })) {
     if (app.type === "vocab") { var k = {}; lessonOf_(app, r.lesson).items.forEach(function (it) { k[it.id] = app.key[it.id]; }); r.key = k; }
     else r.key = app.key;
@@ -278,6 +283,13 @@ function progress_(app, req) {
 function normAns_(s) {
   return String(s == null ? "" : s).toLowerCase().replace(/[\u2018\u2019\u02bc]/g, "'").replace(/[\u201c\u201d]/g, '"')
     .replace(/[\u2013\u2014]/g, "-").replace(/\s+/g, " ").replace(/[\s.!;,]+$/, "").trim();
+}
+function gradePractice_(lesson, items) {
+  var it = (items || []).slice(0, 250).map(function (x) {
+    return { id: clean_(x.id, 20), kind: clean_(x.kind, 10), correct: !!x.correct, given: clean_(x.given, 200), expected: clean_(x.expected, 200), prompt: clean_(x.prompt, 200) };
+  });
+  var c = it.filter(function (x) { return x.correct; }).length, n = it.length || 1;
+  return { type: "practice", method: "practice", lesson: lesson.id, items: it, correct: c, n: it.length, percent: Math.round(c / n * 100), total: Math.round(c / n * 100) / 10, texts: [] };
 }
 function gradeVocab_(app, lesson, answers) {
   var items = lesson.items.map(function (it) {

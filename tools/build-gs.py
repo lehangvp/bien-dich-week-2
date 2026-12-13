@@ -20,7 +20,7 @@ exam = js_object(rd("js/exam-data.js"), "EXAM")
 key = js_object(rd("private/w2-geography.key.js"), "ANSWER_KEY")
 apps = {
     exam["id"]: {
-        "id": exam["id"], "name": "Biên dịch – " + exam["title"], "type": "translation",
+        "id": exam["id"], "name": "[Nâng cao] Biên dịch – " + exam["title"], "type": "translation",
         "url": "https://lehangvp.github.io/bien-dich-week-2/",
         "durationMin": 90, "passMark": 7.0, "showKeyOnlyWhenPassed": True,
         "exam": exam, "key": key,
@@ -54,10 +54,104 @@ def build_vocab(src, app_id, title, name, folder, pass_mark, max_leaves):
         "/* Đề từ vựng – KHÔNG có đáp án (đáp án nằm trong GV Hub). Tự sinh bởi tools/build-gs.py */\nwindow.EXAM = "
         + json.dumps(vexam, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
 
-build_vocab("private/w23_vocab_source.py", "W23-VOCAB", "Weeks 2 & 3 – The Earth and its Belongings: Từ vựng & Collocation",
-            "Từ vựng W2&3 – 6 bài (đạt 80% mở bài tiếp)", "tu-vung-w23", 8.0, 3)
-build_vocab("private/w415_vocab_source.py", "VOCAB-W2-15", "Từ vựng & cấu trúc dịch theo tuần – Tuần 2 đến 15",
-            "Từ vựng theo tuần 2–15 – 7 bài (đạt 70% mở bài tiếp)", "tu-vung-theo-tuan", 7.0, 3)
+# ---------- LUYỆN TẬP nhiều dạng bài (thẻ, ghép cặp, trắc nghiệm, đúng/sai, điền từ, viết, sắp xếp) ----------
+VER = "12"
+def is_en(x): return not re.search(r"[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]", x, re.I)
+def practice_from_test(src):
+    spec = importlib.util.spec_from_file_location("p" + str(abs(hash(src))), root / src)
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    out = []
+    for lid, ltitle, desc, items in mod.LESSONS:
+        pairs, mcq, gaps, typed = [], [], [], []
+        for typ, prompt, opts, ans, hint, expl in items:
+            if typ == "mcq":
+                short = len(prompt) <= 60 and len(ans[0]) <= 80 and not re.search(r"[:?]\s*$|___|nên dịch|là:|Câu nào|Từ nào|Cách", prompt)
+                if short: pairs.append({"t": prompt, "m": ans[0], "tl": "en" if is_en(prompt) else "vi", "note": expl})
+                mcq.append({"p": prompt, "o": opts, "a": ans[0], "x": expl})
+            elif "___" in prompt and not re.search(r"\([A-Z]{3,}\)", prompt):
+                gaps.append({"p": prompt, "a": ans, "x": expl})
+            else:
+                typed.append({"p": prompt, "a": ans, "h": hint if hint and "_" in hint else "", "x": expl})
+        seen = {x["t"].lower() for x in pairs}
+        for typ, prompt, opts, ans, hint, expl in items:      # cặp lấy từ lời giải thích dạng "A = B"
+            for part in re.split(r";\s*|\.\s+", expl or ""):
+                mt = re.match(r"^\s*([^=()]{2,45}?)\s*=\s*([^=]{2,70}?)\s*\.?\s*$", part)
+                if mt and mt.group(1).lower() not in seen and "/" not in mt.group(1):
+                    t, m2 = mt.group(1).strip(" “”\"'"), mt.group(2).strip(" “”\"'")
+                    seen.add(t.lower()); pairs.append({"t": t, "m": m2, "tl": "en" if is_en(t) else "vi", "note": ""})
+        out.append({"id": lid, "title": ltitle, "desc": desc, "pairs": pairs, "mcq": mcq, "gaps": gaps, "typed": typed})
+    return out
+def write_practice(app_id, title, name, folder, lessons, pass_mark, minutes, page):
+    for l in lessons: l["durationMin"] = l.get("durationMin") or minutes
+    ex = {"id": app_id, "title": title, "passMark": pass_mark, "maxLeaves": 5, "lessons": lessons}
+    apps[app_id] = {"id": app_id, "name": name, "type": "practice", "url": "https://lehangvp.github.io/bien-dich-week-2/" + folder + "/",
+                    "passMark": pass_mark, "maxLeaves": 5, "exam": ex, "key": {}}
+    (root / folder).mkdir(parents=True, exist_ok=True)
+    (root / folder / "vocab-data.js").write_text("/* Dữ liệu luyện tập – tự sinh bởi tools/build-gs.py */\nwindow.EXAM = " + json.dumps(ex, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
+    html = rd("tools/practice_template.html")
+    for k, v in page.items(): html = html.replace("{{" + k + "}}", v)
+    (root / folder / "index.html").write_text(html.replace("{{V}}", VER), encoding="utf-8")
+
+ADV_SUB = "Biên dịch tiếng Anh nâng cao · Advanced English Translation"
+write_practice("W23-VOCAB", "Weeks 2 & 3 – The Earth and its Belongings", "[Nâng cao] Luyện từ vựng W2&3 – 6 bài (đạt 80%)", "tu-vung-w23",
+    practice_from_test("private/w23_vocab_source.py"), 8.0, 30,
+    {"TITLE": "Luyện từ vựng Weeks 2 & 3 – Biên dịch tiếng Anh nâng cao", "ROOT": "../", "LOGO": "V", "HEAD": "Luyện từ vựng & Collocation – Weeks 2 & 3",
+     "SUB": ADV_SUB, "INTRO": "6 bài luyện từ vựng, cụm từ và collocation của Weeks 2 & 3 bằng nhiều dạng bài. Đạt 80% mới mở bài tiếp theo.",
+     "BACK": "../w4-15/", "BACKTXT": "Trang Biên dịch tiếng Anh nâng cao"})
+write_practice("VOCAB-W2-15", "Từ vựng & cấu trúc dịch theo tuần – Tuần 2 đến 15", "[Nâng cao] Luyện từ vựng theo tuần 2–15 – 7 bài (đạt 70%)", "tu-vung-theo-tuan",
+    practice_from_test("private/w415_vocab_source.py"), 7.0, 30,
+    {"TITLE": "Luyện từ vựng theo tuần – Biên dịch tiếng Anh nâng cao", "ROOT": "../", "LOGO": "V", "HEAD": "Luyện từ vựng & cấu trúc dịch theo tuần",
+     "SUB": ADV_SUB, "INTRO": "7 bài luyện, mỗi bài ứng với một tuần học (Tuần 2–3, 4–6, 8, 9–10, 11, 13, 14–15), gồm nhiều dạng: thẻ ghi nhớ, ghép cặp, trắc nghiệm, đúng/sai, điền từ, nhớ & viết, sắp xếp. Đạt 70% mới mở bài tiếp theo.",
+     "BACK": "../w4-15/", "BACKTXT": "Trang Biên dịch tiếng Anh nâng cao"})
+
+# ---------- WEB BIÊN DỊCH TIẾNG ANH (Module 3–8) ----------
+BD = "bien-dich-tieng-anh"
+MODS = json.loads(rd("private/modules_parsed.json"))
+MOD_TITLE = {3: "Understanding the Text: History", 4: "Translation of Paraphrasing: Languages", 5: "Dealing with Ambiguous Translation: Literary Texts",
+             6: "Translation of Metaphors & Cultural Terms: Culture & Beliefs", 7: "Translation of English Collocations & Idioms: Art & Art Works",
+             8: "Machine & Computer-Assisted Translation: Socio-economics"}
+PART_TITLE = {3: ["History of the United States", "Trận Chương Dương"], 4: ["Esperanto", "Tiếng Việt"], 5: ["An Occurrence at Owl Creek Bridge", "Mắt biếc"],
+              6: ["Music in Britain", "British Superstitions", "Diều sáo Việt Nam bay xa", "Chùa Dâu"],
+              7: ["Art", "Popular Dance", "Nghệ thuật cắm hoa Nhật Bản", "Thư pháp"], 8: ["Typical American Family Structure", "Tản mạn Ngày Gia đình Việt Nam"]}
+def sentences(text): return [x.strip() for x in re.split(r"(?<=[.!?])\s+", text) if x.strip()]
+bd_lessons, bd_index = [], []
+(root / BD / "data").mkdir(parents=True, exist_ok=True)
+for m in MODS:
+    n = m["n"]; mid = "BD-M%02d" % n
+    texts, key, tnotes, pairs, gaps = [], {}, {}, [], []
+    for k, part in enumerate(m["parts"], 1):
+        tid = "T%d" % k; segs = []
+        for a, b2 in part["rows"]:
+            sid = "%s-%02d" % (tid, len(segs) + 1); segs.append({"id": sid, "text": a}); key[sid] = b2
+        dirl = "Anh → Việt" if part["dir"] == "en-vi" else "Việt → Anh"
+        texts.append({"id": tid, "title": "Text %d (%s): %s" % (k, dirl, PART_TITLE[n][k - 1]), "direction": part["dir"], "segments": segs})
+        tnotes[tid] = part["note"]
+        en_sents = [x for a, b2 in part["rows"] for x in sentences(a if part["dir"] == "en-vi" else b2)]
+        for t, mm in part["vocab"]:
+            t = re.sub(r"^\d+\.\s*", "", t).strip(); mm = mm.strip()
+            tl = "en" if part["dir"] == "en-vi" else "vi"
+            pairs.append({"t": t, "m": mm, "tl": tl})
+            e = t if tl == "en" else mm
+            if re.search(r"[…/(]", e) or len(e) < 3: continue
+            for sen in en_sents:
+                mt = re.search(r"\b" + re.escape(e) + r"\b", sen, re.I)
+                if mt and 6 <= len(sen.split()) <= 38:
+                    gaps.append({"p": sen[:mt.start()] + "___" + sen[mt.end():], "a": [mt.group(0)], "x": (mm if tl == "en" else t)}); break
+    exam = {"id": mid, "title": "Module %d – %s" % (n, MOD_TITLE[n]), "subtitle": "English Translation · Translation Practice", "texts": texts}
+    apps[mid] = {"id": mid, "name": "[Biên dịch TA] Module %d – %s" % (n, MOD_TITLE[n]), "type": "translation",
+        "url": "https://lehangvp.github.io/bien-dich-week-2/%s/lam-bai.html?w=%s" % (BD, mid), "durationMin": 90, "passMark": 7.0,
+        "showKeyOnlyWhenPassed": True, "exam": exam, "key": key, "teacherNotes": tnotes, "markingGuide": "\n".join(m["marking"])}
+    (root / BD / "data" / (mid + ".js")).write_text("/* Đề %s – chỉ văn bản nguồn, KHÔNG có đáp án */\nwindow.EXAM = %s;\n" % (mid, json.dumps(exam, ensure_ascii=False, indent=1)), encoding="utf-8")
+    bd_index.append({"id": mid, "n": n, "title": MOD_TITLE[n], "texts": [{"title": t["title"], "n": len(t["segments"])} for t in texts]})
+    bd_lessons.append({"id": "L%d" % (len(bd_lessons) + 1), "title": "Bài %d – Module %d: %s" % (len(bd_lessons) + 1, n, MOD_TITLE[n]),
+        "desc": "%d từ/cụm từ trong bảng Vocabulary của %s." % (len(pairs), " & ".join(PART_TITLE[n])), "durationMin": 40 if len(pairs) <= 30 else 50,
+        "pairs": pairs, "mcq": [], "gaps": gaps[:12], "typed": []})
+(root / BD / "data" / "modules.js").write_text("window.MODULES = " + json.dumps(bd_index, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
+write_practice("BD-VOCAB", "Biên dịch tiếng Anh – Luyện từ vựng Module 3–8", "[Biên dịch TA] Luyện từ vựng Module 3–8 – 6 bài (đạt 70%)", BD + "/tu-vung",
+    bd_lessons, 7.0, 40,
+    {"TITLE": "Luyện từ vựng Module 3–8 – Biên dịch tiếng Anh", "ROOT": "../../", "LOGO": "V", "HEAD": "Luyện từ vựng – Module 3 đến 8",
+     "SUB": "Biên dịch tiếng Anh · English Translation", "INTRO": "6 bài luyện, mỗi bài là bảng Vocabulary của một Module (Module 3–8), gồm nhiều dạng: thẻ ghi nhớ, ghép cặp, trắc nghiệm, đúng/sai, điền từ trong câu của bài đọc, nhớ & viết, sắp xếp. Đạt 70% mới mở bài tiếp theo.",
+     "BACK": "../", "BACKTXT": "Trang Biên dịch tiếng Anh"})
 
 # ---------- bài dịch theo tuần W4–15 (mỗi tuần một ứng dụng, 90 phút, đạt 7.0) ----------
 w415 = json.loads(rd("private/w415_parsed.json"))
@@ -94,7 +188,7 @@ for w in w415["weeks"]:
         texts.append({"id": tid, "title": "Text %d (%s): %s" % (k, dirl, TITLES[wid][k - 1]), "direction": part["dir"], "segments": segs})
         tnotes[tid] = part["note"]
     exam = {"id": wid, "title": label + " – " + theme, "subtitle": "Advanced English Translation · Translation Practice", "texts": texts}
-    apps[wid] = {"id": wid, "name": "Biên dịch " + label + " – " + theme, "type": "translation",
+    apps[wid] = {"id": wid, "name": "[Nâng cao] Biên dịch " + label + " – " + theme, "type": "translation",
         "url": "https://lehangvp.github.io/bien-dich-week-2/w4-15/lam-bai.html?w=" + wid,
         "durationMin": 90, "passMark": 7.0, "showKeyOnlyWhenPassed": True, "exam": exam, "key": key,
         "teacherNotes": tnotes, "markingGuide": marking}

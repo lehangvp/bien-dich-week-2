@@ -83,7 +83,42 @@ window.U = (function () {
     return h.join("");
   }
 
+  /* Kết quả bài LUYỆN TẬP nhiều dạng */
+  var PK = { match: "🔗 Ghép cặp", mcq: "✅ Chọn đáp án", tf: "⚡ Đúng/Sai", bank: "🧺 Điền từ", type: "⌨️ Nhớ & viết", order: "🧩 Sắp xếp" };
+  function renderPracticeResult(r, opts) {
+    opts = opts || {};
+    var C = window.APP_CONFIG, E = window.EXAM || {}, g = r.grading, L = lessonById(r.lesson) || { title: r.lesson };
+    var passPct = Math.round((E.passMark || C.PASS_MARK || 7) * 10);
+    var pct = r.teacherScore !== "" && r.teacherScore != null ? Math.round(r.finalScore * 10) : g.percent;
+    var h = ['<div class="card"><div class="scorehero"><div class="bigscore ' + (r.passed ? "" : "fail") + '">' + pct + '%</div><div>',
+      '<div class="muted small">' + esc(L.title) + '</div>',
+      '<div class="verdict ' + (r.passed ? "ok" : "fail") + '">' + (r.passed ? "ĐẠT" : "CHƯA ĐẠT – LUYỆN LẠI") + '</div>',
+      '<div>Đúng ngay lần đầu <b>' + g.correct + '/' + g.n + '</b> câu · Yêu cầu tối thiểu ' + passPct + '%</div>',
+      '<div class="muted small">' + esc(r.student.name) + ' · Mã SV ' + esc(r.student.studentId) + ' · Lần luyện thứ ' + r.attemptNo + ' · ' + esc(fmtDate(r.submittedAt)) + ' · ' + r.durationMin + ' phút</div>'];
+    if (r.autoSubmitted) h.push('<div class="pill bad" style="display:inline-block;margin-top:6px">Tự động nộp: ' + esc(r.autoReason) + '</div>');
+    if (r.teacherComment) h.push('<div class="rules" style="margin-top:10px"><b>Nhận xét:</b> ' + esc(r.teacherComment) + '</div>');
+    h.push('</div></div>');
+    /* theo dạng bài */
+    var by = {};
+    (g.items || []).forEach(function (x) { var b = by[x.kind] || (by[x.kind] = { ok: 0, n: 0 }); b.n++; if (x.correct) b.ok++; });
+    h.push('<div class="kinds">' + Object.keys(PK).filter(function (k) { return by[k]; }).map(function (k) {
+      var b = by[k], p = Math.round(b.ok / b.n * 100);
+      return '<div class="kind"><span>' + PK[k] + '</span><b class="' + (p >= passPct ? "okc" : "badc") + '">' + b.ok + '/' + b.n + '</b></div>';
+    }).join("") + '</div>');
+    if (opts.actions) h.push(opts.actions);
+    h.push('</div>');
+    var wrong = (g.items || []).filter(function (x) { return !x.correct; });
+    h.push('<div class="card"><h2>📌 Các câu cần ôn lại (' + wrong.length + ')</h2>' + (wrong.length ? "" : '<p class="muted">Không có câu sai – tuyệt vời!</p>'));
+    wrong.forEach(function (x) {
+      h.push('<div class="vq bad"><div class="vqh"><span class="vqn">' + esc(PK[x.kind] || x.kind) + '</span></div><div class="vqp">' + esc(x.prompt) + '</div>' +
+        '<div class="small"><span class="muted">' + (opts.teacher ? "SV trả lời" : "Bạn trả lời") + ':</span> <s>' + esc(x.given || "(chưa làm)") + '</s></div><div class="small key">Đúng: <b>' + esc(x.expected) + '</b></div></div>');
+    });
+    h.push('</div>');
+    return h.join("");
+  }
+
   function renderResult(r, opts) {
+    if (r.grading && r.grading.type === "practice") return renderPracticeResult(r, opts);
     if (r.grading && r.grading.type === "vocab") return renderVocabResult(r, opts);
     opts = opts || {};
     var C = window.APP_CONFIG, E = window.EXAM, g = r.grading;
@@ -158,5 +193,5 @@ window.U = (function () {
     return h.join("");
   }
 
-  return { renderVocabResult: renderVocabResult, lessonById: lessonById, methodText: methodText, $: $, esc: esc, toast: toast, fmtDate: fmtDate, fmtDob: fmtDob, words: words, renderResult: renderResult, critVal: critVal, CRIT_SHORT: CRIT_SHORT };
+  return { renderPracticeResult: renderPracticeResult, renderVocabResult: renderVocabResult, lessonById: lessonById, methodText: methodText, $: $, esc: esc, toast: toast, fmtDate: fmtDate, fmtDob: fmtDob, words: words, renderResult: renderResult, critVal: critVal, CRIT_SHORT: CRIT_SHORT };
 })();

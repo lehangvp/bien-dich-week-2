@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14213d">
+<title>{{TITLE}}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Serif:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ROOT}}css/style.css?v={{V}}">
+</head>
+<body>
+<header class="masthead" id="masthead">
+  <div class="wrap">
+    <div class="logo">{{LOGO}}</div>
+    <div><div class="t1">{{HEAD}}</div><div class="t2">{{SUB}}</div></div>
+  </div>
+</header>
+
+<main id="scr-info" class="wrap narrow stack">
+  <div class="card">
+    <h1>Thông tin sinh viên</h1>
+    <p class="muted">{{INTRO}}</p>
+    <form id="infoForm" novalidate>
+      <div class="field"><label for="fName">Họ và tên</label><input type="text" id="fName" autocomplete="name" placeholder="VD: Nguyễn Văn An"></div>
+      <div class="grid2">
+        <div class="field"><label for="fDob">Ngày, tháng, năm sinh</label><input type="date" id="fDob"></div>
+        <div class="field"><label for="fId">Mã sinh viên</label><input type="text" id="fId" autocapitalize="characters" placeholder="VD: DTZ2253220101"></div>
+        <div class="field"><label for="fClass">Lớp</label><select id="fClass"><option value="">– Chọn lớp –</option></select></div>
+        <div class="field"><label for="fKhoa">Khoá</label><input type="text" id="fKhoa" autocapitalize="characters" placeholder="VD: K20"></div>
+        <div class="field"><label for="fStt">Số thứ tự</label><select id="fStt"><option value="">– Chọn STT –</option></select></div>
+      </div>
+      <div class="rules"><b>Cách luyện tập</b><ul id="rulesList"></ul></div>
+      <div class="field" style="margin-top:14px"><label class="check"><input type="checkbox" id="fAgree"> Tôi đã đọc và đồng ý với cách luyện tập trên.</label></div>
+      <div id="infoErr" class="err"></div>
+      <button class="btn block" type="submit">Vào danh sách bài luyện</button>
+    </form>
+  </div>
+  <p class="muted small" style="text-align:center"><a href="{{BACK}}">← {{BACKTXT}}</a></p>
+</main>
+
+<main id="scr-list" class="wrap narrow stack hidden">
+  <div class="card">
+    <div class="row"><div><h1 style="margin:0">Các bài luyện</h1><div class="muted small" id="whoLine"></div></div><div class="spacer"></div><button class="btn sm ghost" id="btnChange">Đổi sinh viên</button></div>
+    <div id="listErr" class="err" style="margin-top:8px"></div>
+    <div class="lessons" id="lessons" style="margin-top:14px"></div>
+  </div>
+</main>
+
+<section id="scr-run" class="hidden">
+  <div class="exambar">
+    <div class="wrap">
+      <div class="who"><b id="exName"></b><span class="muted" id="exMeta"></span></div>
+      <div class="baract">
+        <span class="pill ok" id="scorePill">✓ 0/0</span>
+        <span class="pill" id="leavePill">Rời trang: 0</span>
+        <span class="timer" id="timer">40:00</span>
+        <button class="btn sm ghost" id="btnQuit">Nộp</button>
+      </div>
+    </div>
+    <div class="progress"><i id="progBar"></i></div>
+  </div>
+  <div class="wrap narrow">
+    <div class="steps" id="steps"></div>
+    <div class="muted small" id="runTitle"></div>
+    <div id="activity"></div>
+  </div>
+</section>
+
+<section id="scr-grading" class="wrap narrow hidden">
+  <div class="card" style="text-align:center"><div class="spinner"></div><h2>Đang nộp kết quả…</h2><p id="gradeErr" class="err"></p><button class="btn hidden" id="btnRetrySubmit">Thử nộp lại</button></div>
+</section>
+<section id="scr-result" class="wrap narrow hidden"><div id="resultBox" class="stack"></div></section>
+
+<div class="modal hidden" id="mWarn" role="alertdialog" aria-modal="true">
+  <div class="box"><div class="warnicon">!</div><h2>Cảnh báo: bạn đã rời khỏi trang</h2><p id="warnText"></p><button class="btn block" id="btnWarnOk">Tôi hiểu, quay lại luyện tập</button></div>
+</div>
+<div id="toast" class="toast hidden"></div>
+
+<script src="{{ROOT}}js/config.js?v={{V}}"></script>
+<script src="vocab-data.js?v={{V}}"></script>
+<script src="{{ROOT}}js/grader.js?v={{V}}"></script>
+<script src="{{ROOT}}js/common.js?v={{V}}"></script>
+<script src="{{ROOT}}js/practice.js?v={{V}}"></script>
+</body>
+</html>

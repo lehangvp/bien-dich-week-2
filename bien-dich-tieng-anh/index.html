@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b4d3e">
+<title>Biên dịch tiếng Anh – Practice Module 3–8</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;700;800&family=Noto+Serif:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css?v=12">
+<style>.masthead{background:#1b4d3e}.hero{background:linear-gradient(135deg,#1b4d3e,#2a6f5a);color:#fff;border-radius:16px;padding:22px}.hero p{opacity:.9;margin:6px 0 0}</style>
+</head>
+<body>
+<header class="masthead">
+  <div class="wrap">
+    <div class="logo" style="color:#1b4d3e">BD</div>
+    <div><div class="t1">Biên dịch tiếng Anh</div><div class="t2">English Translation · SFL-TNU · ThS. Nguyễn Hải Việt</div></div>
+  </div>
+</header>
+<main class="wrap narrow stack">
+  <div class="hero">
+    <h1 style="margin:0">Luyện tập Biên dịch tiếng Anh</h1>
+    <p>Practice Module 3–8: dịch Anh → Việt và Việt → Anh theo từng Module, kèm luyện từ vựng nhiều dạng bài.</p>
+  </div>
+  <div class="card">
+    <h2>📖 Luyện từ vựng (làm trước khi dịch)</h2>
+    <div class="lessons"><div class="lesson"><div class="num">V</div><div class="info"><b>Luyện từ vựng Module 3–8</b><div class="muted small">6 bài · thẻ ghi nhớ, ghép cặp, trắc nghiệm, đúng/sai, điền từ, nhớ & viết, sắp xếp · đạt 70% mở bài tiếp</div></div><a class="btn sm" href="tu-vung/">Vào luyện</a></div></div>
+  </div>
+  <div class="card">
+    <h2>✍️ Bài dịch theo Module</h2>
+    <p class="muted small">Mỗi Module làm trong <b>90 phút</b>, chấm theo 5 tiêu chí (Mẫu 8-TNN), thang điểm 10. <b>Dưới 7,0 phải làm lại cho đến khi đạt.</b> Không rời khỏi trang trong lúc làm bài.</p>
+    <div class="lessons" id="mods"></div>
+  </div>
+</main>
+<script src="data/modules.js?v=12"></script>
+<script>
+  var esc = function (s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); };
+  document.getElementById("mods").innerHTML = window.MODULES.map(function (m) {
+    var n = m.texts.reduce(function (a, t) { return a + t.n; }, 0);
+    return '<div class="lesson"><div class="num">' + m.n + '</div><div class="info"><b>Module ' + m.n + ' – ' + esc(m.title) + '</b>' +
+      m.texts.map(function (t) { return '<div class="small">' + esc(t.title) + '</div>'; }).join("") +
+      '<div class="muted small" style="margin-top:4px">' + m.texts.length + ' bài · ' + n + ' đoạn · 90 phút</div></div><a class="btn sm" href="lam-bai.html?w=' + encodeURIComponent(m.id) + '">Làm bài</a></div>';
+  }).join("");
+</script>
+</body>
+</html>
