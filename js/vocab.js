@@ -23,7 +23,7 @@
   function api(action, data) {
     if (!C.API_URL) return Promise.reject(new Error("Chưa nối GV Hub (API_URL trống)"));
     return fetch(C.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify(Object.assign({ action: action, appId: E.id }, data || {})) })
+      body: JSON.stringify(Object.assign({ action: action, appId: E.id, preview: C.PREVIEW || undefined }, data || {})) })
       .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || "Lỗi máy chủ"); return j.data; });
   }
   function show(id) {

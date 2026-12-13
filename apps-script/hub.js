@@ -27,6 +27,10 @@ function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents || "{}");
     var app = getApp_(req.appId), a = req.action, data;
+    if (req.preview) {                       /* chế độ xem thử của GV: không lưu, mở mọi bài */
+      verifyPreview_(req.preview);
+      return out_({ ok: true, data: previewAction_(app, req) });
+    }
     if (a === "start") data = start_(app, req);
     else if (a === "submit") data = submit_(app, req);
     else if (a === "history") data = history_(app, req);
@@ -103,6 +107,52 @@ function hub_testAI(pw) {
   var r = callAI_('Trả về JSON {"ok":true,"msg":"Xin chào"}');
   return { provider: r.provider, ms: Date.now() - t0, reply: r.json };
 }
+
+/* ===================== XEM THỬ CỦA GIẢNG VIÊN ===================== */
+function previewSecret_() {
+  var p = props_(), k = p.getProperty("PREVIEW_SECRET");
+  if (!k) { k = Utilities.getUuid() + Utilities.getUuid(); p.setProperty("PREVIEW_SECRET", k); }
+  return k;
+}
+function sign_(msg) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(msg, previewSecret_())).replace(/=+$/, "");
+}
+function hub_previewToken(pw) {
+  auth_(pw);
+  var exp = String(Date.now() + 12 * 3600 * 1000);
+  return exp + "." + sign_(exp);
+}
+function verifyPreview_(tok) {
+  var parts = String(tok || "").split(".");
+  if (parts.length !== 2 || sign_(parts[0]) !== parts[1]) throw new Error("Mã xem thử không hợp lệ. Hãy mở lại từ GV Hub.");
+  if (Number(parts[0]) < Date.now()) throw new Error("Mã xem thử đã hết hạn (12 giờ). Hãy mở lại từ GV Hub.");
+}
+function previewAction_(app, req) {
+  var a = req.action, now = new Date().toISOString();
+  if (a === "ping") return { ok: true, app: app.id, preview: true };
+  if (a === "history") return [];
+  if (a === "progress") return { lessons: (app.exam.lessons || []).map(function (l) { return { id: l.id, attempts: 0, best: null, passed: false, unlocked: true }; }) };
+  if (a === "start") {
+    var l = app.type === "vocab" ? lessonOf_(app, req.lesson) : null;
+    return { sessionId: "preview-" + Utilities.getUuid(), startedAt: now, attemptNo: 1, passedBefore: false, durationMin: l ? l.durationMin : (app.durationMin || 90) };
+  }
+  if (a === "submit") {
+    var st = { name: clean_((req.student || {}).name, 80) || "GV xem thử", dob: clean_((req.student || {}).dob, 10), studentId: "GV-XEMTHU",
+      classCourse: clean_((req.student || {}).classCourse, 60), stt: clean_((req.student || {}).stt, 3) };
+    var answers = {}, lesson = null, grading;
+    if (app.type === "vocab") { lesson = lessonOf_(app, req.lesson); lesson.items.forEach(function (it) { answers[it.id] = clean_((req.answers || {})[it.id], 300); }); grading = gradeVocab_(app, lesson, answers); }
+    else { app.exam.texts.forEach(function (t) { t.segments.forEach(function (sg) { answers[sg.id] = clean_((req.answers || {})[sg.id], 6000); }); }); grading = gradeTranslation_(app, answers); }
+    var dur = Math.round((Date.now() - new Date(req.startedAt)) / 6000) / 10;
+    var rec = { id: "preview", submittedAt: now, startedAt: clean_(req.startedAt, 40), durationMin: isNaN(dur) ? 0 : dur, late: false, lesson: lesson ? lesson.id : "",
+      attemptNo: 1, student: st, leaves: Number(req.leaves) || 0, autoSubmitted: !!req.autoSubmitted, autoReason: clean_(req.autoReason, 120),
+      grading: grading, teacherScore: "", teacherComment: "Bài XEM THỬ của giảng viên – không được lưu.", events: [], answers: answers, preview: true };
+    finalOf_(app, rec);
+    if (lesson) { var k = {}; lesson.items.forEach(function (it) { k[it.id] = app.key[it.id]; }); rec.key = k; } else rec.key = app.key;
+    return rec;
+  }
+  throw new Error("Hành động không hợp lệ");
+}
+function hub_appKey(pw, appId) { auth_(pw); var a = getApp_(appId); return { exam: a.exam, key: a.key, type: a.type, name: a.name }; }
 
 /* ===================== DANH SÁCH ỨNG DỤNG ===================== */
 function listApps_() {

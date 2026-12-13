@@ -43,6 +43,7 @@
   <div class="row">
     <div class="hubtabs" id="hubTabs">
       <button class="tab on" data-p="pSubs">Bài nộp</button>
+      <button class="tab" data-p="pPrev">👁 Xem thử</button>
       <button class="tab" data-p="pApps">Ứng dụng</button>
       <button class="tab" data-p="pSet">Cài đặt chấm AI</button>
     </div>
@@ -81,6 +82,16 @@
           <th class="sort num" data-k="finalScore">Điểm</th><th class="sort" data-k="passed">Kết quả</th>
         </tr></thead><tbody></tbody></table>
       </div>
+    </div>
+  </section>
+
+  <!-- XEM THỬ -->
+  <section id="pPrev" class="stack hidden">
+    <div class="card">
+      <h2>Xem thử trước khi gửi link cho sinh viên</h2>
+      <p class="muted small"><b>Làm thử như sinh viên</b>: mở trang của sinh viên ở chế độ giảng viên – mọi bài được mở, có đồng hồ, cảnh báo rời trang và chấm thật (AI/đáp án), nhưng <b>không lưu</b> vào danh sách bài nộp. Link xem thử có hiệu lực 12 giờ, chỉ dành cho bạn.<br>
+      <b>Xem đề &amp; đáp án</b>: đọc toàn bộ đề kèm đáp án, giải thích ngay tại đây.</p>
+      <div class="lessons" id="prevList" style="margin-top:12px"></div>
     </div>
   </section>
 
@@ -129,6 +140,7 @@
 </main>
 
 <div class="modal wide hidden" id="mDetail"><div class="box" id="detailBox"></div></div>
+<div class="modal wide hidden" id="mKey"><div class="box" id="keyBox"></div></div>
 <div class="modal wide hidden" id="mRubric"><div class="box" id="rubricBox"></div></div>
 <div id="toast" class="toast hidden"></div>
 

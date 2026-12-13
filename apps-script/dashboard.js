@@ -23,7 +23,7 @@
       apps = r.apps; fillSettings(r.settings);
       $("#login").classList.add("hidden"); $("#dash").classList.remove("hidden"); $("#btnLogout").classList.remove("hidden");
       $("#appSel").innerHTML = apps.map(function (a) { return '<option value="' + esc(a.id) + '">' + esc(a.name) + ' (' + a.count + ' bài)</option>'; }).join("");
-      renderApps();
+      renderApps(); renderPreview();
       if (apps.length) selectApp(appId && apps.some(function (a) { return a.id === appId; }) ? appId : apps[0].id);
       if (!r.settings.claudeKey && !r.settings.openaiKey && !r.settings.geminiKey) { showPanel("pSet"); U.toast("Hãy nhập khoá Claude hoặc OpenAI để bật chấm bằng AI.", 5000); }
     }).catch(function (e) { $("#login").classList.remove("hidden"); $("#loginErr").textContent = e.message; })
@@ -32,7 +32,7 @@
 
   /* ---------- tab ---------- */
   function showPanel(id) {
-    ["pSubs", "pApps", "pSet"].forEach(function (p) { $("#" + p).classList.toggle("hidden", p !== id); });
+    ["pSubs", "pPrev", "pApps", "pSet"].forEach(function (p) { $("#" + p).classList.toggle("hidden", p !== id); });
     Array.prototype.forEach.call(document.querySelectorAll("#hubTabs .tab"), function (b) { b.classList.toggle("on", b.dataset.p === id); });
   }
   Array.prototype.forEach.call(document.querySelectorAll("#hubTabs .tab"), function (b) { b.onclick = function () { showPanel(b.dataset.p); }; });
@@ -55,6 +55,56 @@
         (a.url ? '<div style="margin-top:8px"><a href="' + esc(a.url) + '" target="_blank" rel="noopener">Mở trang sinh viên ↗</a></div>' : "") + '</div>';
     }).join("") || '<p class="muted">Chưa có ứng dụng.</p>';
   }
+  /* ---------- xem thử ---------- */
+  function renderPreview() {
+    $("#prevList").innerHTML = apps.map(function (a, i) {
+      return '<div class="lesson"><div class="num">' + (i + 1) + '</div><div class="info"><b>' + esc(a.name) + '</b><div class="muted small">' +
+        (a.type === "vocab" ? "Bài từ vựng – chấm theo đáp án" : "Bài dịch – chấm bằng AI theo tiêu chí") + '</div></div>' +
+        '<div class="row" style="gap:6px">' + (a.url ? '<button class="btn sm" data-try="' + esc(a.id) + '">Làm thử như SV ↗</button>' : '') +
+        '<button class="btn sm ghost" data-key="' + esc(a.id) + '">Xem đề &amp; đáp án</button></div></div>';
+    }).join("");
+    Array.prototype.forEach.call(document.querySelectorAll("#prevList [data-try]"), function (b) {
+      b.onclick = function () {
+        var a = apps.filter(function (x) { return x.id === b.dataset.try; })[0];
+        var w = window.open("about:blank", "_blank");
+        gs("hub_previewToken", pw).then(function (tok) {
+          var url = a.url + (a.url.indexOf("?") >= 0 ? "&" : "?") + "gv=" + encodeURIComponent(tok);
+          if (w) w.location.href = url; else window.open(url, "_blank");
+        }).catch(function (e) { if (w) w.close(); U.toast(e.message); });
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("#prevList [data-key]"), function (b) { b.onclick = function () { openKey(b.dataset.key); }; });
+  }
+  function openKey(id) {
+    $("#keyBox").innerHTML = '<div class="spinner"></div>'; $("#mKey").classList.remove("hidden");
+    gs("hub_appKey", pw, id).then(function (d) {
+      var h = ['<div class="row"><h2 style="margin:0">' + esc(d.name) + '</h2><div class="spacer"></div><button class="btn sm ghost" onclick="window.print()">In</button><button class="btn sm ghost" id="kClose">Đóng ✕</button></div>'];
+      if (d.type === "vocab") {
+        d.exam.lessons.forEach(function (l) {
+          h.push('<h3 style="margin-top:18px">' + esc(l.title) + ' <span class="muted small">· ' + l.items.length + ' câu · ' + l.durationMin + ' phút</span></h3>');
+          l.items.forEach(function (it, i) {
+            var k = d.key[it.id] || {};
+            h.push('<div class="vq ok"><div class="vqh"><span class="vqn">Câu ' + (i + 1) + (it.type === "text" ? " · tự điền" : "") + '</span></div><div class="vqp">' + esc(it.prompt) + '</div>' +
+              (it.options ? '<div class="small">' + it.options.map(function (o) { return (k.answers || []).indexOf(o) >= 0 ? '<b style="color:var(--ok)">✓ ' + esc(o) + '</b>' : '<span class="muted">○ ' + esc(o) + '</span>'; }).join("<br>") + '</div>' :
+                '<div class="small key">Đáp án chấp nhận: <b>' + esc((k.answers || []).join(" / ")) + '</b>' + (it.hint ? ' <span class="muted">(gợi ý cho SV: ' + esc(it.hint) + ')</span>' : '') + '</div>') +
+              (k.explain ? '<div class="small muted" style="margin-top:4px">💡 ' + esc(k.explain) + '</div>' : '') + '</div>');
+          });
+        });
+      } else {
+        d.exam.texts.forEach(function (t) {
+          h.push('<h3 style="margin-top:18px">' + esc(t.title) + ' <span class="muted small">· ' + t.segments.length + ' đoạn</span></h3>');
+          t.segments.forEach(function (sg, i) {
+            h.push('<div class="cmp" style="grid-template-columns:1fr 1fr"><div class="src"><span class="lab">Đoạn ' + (i + 1) + ' – Văn bản gốc</span>' + (sg.heading ? '<b>' + esc(sg.heading) + '</b>\n' : '') + esc(sg.text) + '</div>' +
+              '<div class="key"><span class="lab">Đáp án / bản dịch mẫu</span>' + esc(d.key[sg.id] || "") + '</div></div>');
+          });
+        });
+      }
+      $("#keyBox").innerHTML = h.join("");
+      $("#kClose").onclick = function () { $("#mKey").classList.add("hidden"); };
+    }).catch(function (e) { $("#keyBox").innerHTML = '<p class="err">' + esc(e.message) + '</p>'; });
+  }
+  $("#mKey").addEventListener("click", function (e) { if (e.target.id === "mKey") $("#mKey").classList.add("hidden"); });
+
   $("#appFile").onchange = function () {
     var f = this.files[0]; if (!f) return;
     var rd = new FileReader();

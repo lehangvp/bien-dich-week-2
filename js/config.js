@@ -18,3 +18,9 @@ window.APP_CONFIG = {
 
   DEMO_TEACHER_PASSWORD: "gv123" // chỉ dùng ở chế độ chạy thử
 };
+
+/* Chế độ XEM THỬ của giảng viên: link mở từ GV Hub có ?gv=<mã> */
+(function () {
+  var C = window.APP_CONFIG, t = new URLSearchParams(location.search).get("gv");
+  try { if (t) sessionStorage.setItem("tp_gv_preview", t); C.PREVIEW = sessionStorage.getItem("tp_gv_preview") || ""; } catch (e) { C.PREVIEW = t || ""; }
+})();

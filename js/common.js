@@ -1,4 +1,20 @@
 /* Tiện ích dùng chung cho trang SV và trang GV */
+/* Banner + điền sẵn thông tin khi giảng viên xem thử */
+document.addEventListener("DOMContentLoaded", function () {
+  var C = window.APP_CONFIG;
+  if (!C || !C.PREVIEW || !document.getElementById("fName")) return;
+  var b = document.createElement("div");
+  b.className = "demo-banner";
+  b.style.cssText = "background:#e8eef8;color:#1f4e8c;border-color:#c9d6ea;font-weight:600";
+  b.innerHTML = '👁 CHẾ ĐỘ XEM THỬ CỦA GIẢNG VIÊN – mọi bài được mở, chấm thật nhưng KHÔNG lưu vào danh sách bài nộp. <a href="#" id="exitPreview" style="margin-left:8px">Thoát xem thử</a>';
+  document.body.insertBefore(b, document.body.firstChild);
+  document.getElementById("exitPreview").onclick = function (e) { e.preventDefault(); try { sessionStorage.removeItem("tp_gv_preview"); } catch (x) {} location.href = location.pathname + location.search.replace(/[?&]gv=[^&]*/, "").replace(/^&/, "?"); };
+  var set = function (id, v) { var el = document.getElementById(id); if (el && !el.value) el.value = v; };
+  set("fName", "Giảng viên xem thử"); set("fDob", "2000-01-01"); set("fId", "GV-XEMTHU"); set("fKhoa", "GV"); set("fStt", "01");
+  var fc = document.getElementById("fClass"); if (fc && !fc.value && fc.options.length > 1) fc.selectedIndex = 1;
+  var ag = document.getElementById("fAgree"); if (ag) ag.checked = true;
+});
+
 window.U = (function () {
   "use strict";
   function $(s, r) { return (r || document).querySelector(s); }
