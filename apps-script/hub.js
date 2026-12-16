@@ -26,6 +26,7 @@ function doGet() {
 function doPost(e) {
   try {
     var req = JSON.parse(e.postData.contents || "{}");
+    if (String(req.action || "").indexOf("feedback_") === 0) return out_(feedbackRoute_(req)); /* phiếu góp ý – xem feedback.js */
     var app = getApp_(req.appId), a = req.action, data;
     if (req.preview) {                       /* chế độ xem thử của GV: không lưu, mở mọi bài */
       verifyPreview_(req.preview);
