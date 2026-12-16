@@ -207,7 +207,6 @@ cfg = json.loads(rd("private/hub-config.json"))
 out = "\n\n".join([
     "/* GV HUB – file tự sinh bởi tools/build-gs.py. Dán TOÀN BỘ vào Apps Script (thay code cũ). */",
     rd("apps-script/hub.js").replace("__HUB_PASSWORD__", cfg["password"]),
-    rd("apps-script/feedback.js"),
     "/* ===================== CÁC ỨNG DỤNG (có đáp án – bí mật) ===================== */",
     "var BUILTIN_APPS = " + json.dumps(apps, ensure_ascii=False, indent=1) + ";",
     "/* ===================== BỘ CHẤM ===================== */",

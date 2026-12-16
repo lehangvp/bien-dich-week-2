@@ -298,7 +298,7 @@ textarea:focus,input:focus{border-color:var(--mint);background:#fff;box-shadow:0
   "use strict";
   /* ===== CẤU HÌNH ===== */
   var CFG = {
-    API_URL: "https://script.google.com/macros/s/AKfycbx3vNM6HmKdu5y4Iq16OEt7L-eImncyVQDcL0P1cBPpRKs0szl-X0V0NkDLFvML5DH0-w/exec",
+    API_URL: "", /* URL /exec của dự án Apps Script "Góp ý giảng mẫu" */
     FORM_ID: "GM-2026-12-16-U3-GreenLiving"
   };
   var TEST = /[?&](thu|test)=1/.test(location.search);
@@ -409,7 +409,7 @@ textarea:focus,input:focus{border-color:var(--mint);background:#fff;box-shadow:0
       .then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error("net"); } if (!j.ok) throw new Error(j.error || "Lỗi máy chủ"); return j.data; });
   }
   function flush() {
-    var q = queue(); if (!q.length) return;
+    var q = queue(); if (!q.length || !CFG.API_URL) return;
     var p = q[0];
     post(p).then(function () { setQueue(queue().slice(1)); flush(); }).catch(function () {});
   }
@@ -433,6 +433,7 @@ textarea:focus,input:focus{border-color:var(--mint);background:#fff;box-shadow:0
     var fb = { role: state.role, lesson: state.lesson, homeroom: state.homeroom || "", scores: state.scores, apply: state.apply,
       impress1: val("impress1"), impress2: val("impress2"), impress3: val("impress3"), learned: val("learned"), hrImpress: val("hrImpress"),
       wishLesson: join(state.wishLesson, val("wishLesson")), wishHomeroom: join(state.wishHomeroom, val("wishHomeroom")), other: val("other") };
+    if (!CFG.API_URL) { $("#err").textContent = "Phiếu chưa được kết nối máy chủ – vui lòng báo thầy."; return; }
     var payload = { action: "feedback_submit", formId: CFG.FORM_ID, test: TEST || undefined, feedback: fb };
     var btn = $("#btnSend"); btn.disabled = true; btn.textContent = "Đang gửi… 🕊️";
     post(payload).then(function () { done(false); }).catch(function (e) {
