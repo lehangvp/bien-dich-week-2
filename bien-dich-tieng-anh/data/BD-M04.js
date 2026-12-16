@@ -3,6 +3,7 @@ window.EXAM = {
  "id": "BD-M04",
  "title": "Module 4 – Translation of Paraphrasing: Languages",
  "subtitle": "English Translation · Translation Practice",
+ "durationMin": 120,
  "texts": [
   {
    "id": "T1",

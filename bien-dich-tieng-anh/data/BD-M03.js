@@ -3,6 +3,7 @@ window.EXAM = {
  "id": "BD-M03",
  "title": "Module 3 – Understanding the Text: History",
  "subtitle": "English Translation · Translation Practice",
+ "durationMin": 120,
  "texts": [
   {
    "id": "T1",

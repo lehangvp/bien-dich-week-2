@@ -129,7 +129,8 @@ window.U = (function () {
     var h = [];
     h.push('<div class="card"><div class="scorehero">');
     h.push('<div class="bigscore ' + (passed ? "" : "fail") + '">' + Number(score).toFixed(1) + '</div><div>');
-    h.push('<div class="verdict ' + (passed ? "ok" : "fail") + '">' + (passed ? "ĐẠT" : "CHƯA ĐẠT – BẮT BUỘC LÀM LẠI") + '</div>');
+    h.push(g.aiPending ? '<div class="verdict" style="color:var(--warn)">⏳ ĐIỂM TẠM TÍNH – CHỜ AI CHẤM</div>'
+      : '<div class="verdict ' + (passed ? "ok" : "fail") + '">' + (passed ? "ĐẠT" : "CHƯA ĐẠT – BẮT BUỘC LÀM LẠI") + '</div>');
     h.push('<div>Xếp loại: <b>' + esc(Grader.bandOf(score).name) + '</b> · Thang điểm 10 · Mức tối thiểu ' + C.PASS_MARK.toFixed(1) + '</div>');
     h.push('<div class="muted small">' + esc(r.student.name) + ' · Mã SV ' + esc(r.student.studentId) + ' · Lần làm thứ ' + r.attemptNo +
       ' · Nộp lúc ' + esc(fmtDate(r.submittedAt)) + ' · Thời gian làm ' + r.durationMin + ' phút</div>');
@@ -137,7 +138,9 @@ window.U = (function () {
     if (r.teacherScore !== "" && r.teacherScore != null) h.push('<div class="pill ok" style="display:inline-block;margin-top:6px">Điểm đã được giảng viên điều chỉnh (điểm máy: ' + g.total + ')</div>');
     h.push('</div></div>');
     if (r.teacherComment) h.push('<div class="rules" style="margin-top:14px"><b>Nhận xét của giảng viên:</b> ' + esc(r.teacherComment) + '</div>');
-    if (!passed && opts.canRedo) {
+    if (g.aiPending) h.push('<div class="rules" style="margin-top:14px;background:var(--warn-bg);color:var(--warn)"><b>⏳ Bài đã được lưu. Đây là ĐIỂM TẠM TÍNH</b> – AI chưa chấm xong theo tiêu chí (máy chủ đang bận). ' +
+      (opts.teacher ? 'Bấm “Chấm AI các bài đang chờ” ở danh sách bài nộp.' : 'Điểm chính thức sẽ được cập nhật: hãy xem lại sau ở mục “Xem lại bài đã làm”. Bạn chưa cần làm lại ngay.') + '</div>');
+    if (!passed && opts.canRedo && !g.aiPending) {
       h.push('<div class="rules" style="margin-top:14px;background:var(--bad-bg);color:var(--bad)"><b>Bài chưa đạt ' + C.PASS_MARK.toFixed(1) +
         ' điểm.</b> Theo quy định, bạn phải làm lại cho đến khi đạt. Hãy đọc kỹ nhận xét bên dưới rồi bấm “Làm lại bài”.</div>');
       h.push('<div class="row no-print" style="margin-top:12px"><button class="btn danger" id="btnRedo">Làm lại bài (' + C.DURATION_MIN + ' phút)</button>' +

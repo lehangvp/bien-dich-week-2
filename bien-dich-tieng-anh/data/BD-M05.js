@@ -3,6 +3,7 @@ window.EXAM = {
  "id": "BD-M05",
  "title": "Module 5 – Dealing with Ambiguous Translation: Literary Texts",
  "subtitle": "English Translation · Translation Practice",
+ "durationMin": 120,
  "texts": [
   {
    "id": "T1",

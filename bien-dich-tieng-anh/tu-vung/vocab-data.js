@@ -2,7 +2,7 @@
 window.EXAM = {
  "id": "BD-VOCAB",
  "title": "Biên dịch tiếng Anh – Luyện từ vựng Module 3–8",
- "passMark": 7.0,
+ "passMark": 6.0,
  "maxLeaves": 5,
  "lessons": [
   {

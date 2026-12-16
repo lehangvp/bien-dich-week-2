@@ -3,6 +3,7 @@ window.EXAM = {
  "id": "W11",
  "title": "Tuần 11 – How the World Says Today",
  "subtitle": "Advanced English Translation · Translation Practice",
+ "durationMin": 150,
  "texts": [
   {
    "id": "T1",

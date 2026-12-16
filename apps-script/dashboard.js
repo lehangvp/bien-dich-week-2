@@ -152,6 +152,16 @@
 
   /* ---------- danh sách bài ---------- */
   $("#btnReload").onclick = loadRows;
+  $("#btnGradePending").onclick = function () {
+    var ids = rows.filter(function (r) { return r.pending; }).map(function (r) { return r.id; });
+    if (!ids.length) { U.toast("Không có bài nào đang chờ AI chấm."); return; }
+    var b = $("#btnGradePending"), done = 0, fail = 0; b.disabled = true;
+    (function next() {
+      if (!ids.length) { b.disabled = false; b.textContent = "🤖 Chấm AI các bài đang chờ"; U.toast("Đã chấm " + done + " bài" + (fail ? ", " + fail + " bài AI vẫn chưa chấm được" : "") + "."); loadRows(); return; }
+      b.textContent = "Đang chấm… còn " + ids.length + " bài";
+      gs("hub_gradePending", pw, appId, ids.shift()).then(function (r) { if (r.grading && r.grading.aiPending) fail++; else done++; next(); }).catch(function () { fail++; next(); });
+    })();
+  };
   function loadRows() {
     $("#tbl tbody").innerHTML = '<tr><td colspan="12"><div class="spinner"></div></td></tr>';
     gs("hub_list", pw, appId).then(function (list) { rows = list.map(flat); fillClasses(); render(); }).catch(function (e) { U.toast(e.message); });
@@ -159,7 +169,7 @@
   function flat(r) {
     return { id: r.id, raw: r, stt: r.student.stt, name: r.student.name, studentId: r.student.studentId, dob: r.student.dob, classCourse: r.student.classCourse,
       lesson: r.lesson || "", attemptNo: r.attemptNo, submittedAt: r.submittedAt, durationMin: r.durationMin, leaves: r.leaves, finalScore: Number(r.finalScore), passed: !!r.passed,
-      auto: r.autoSubmitted, autoReason: r.autoReason, late: r.late, voided: !!(r.grading && r.grading.method === "void"),
+      pending: !!(r.grading && r.grading.aiPending), auto: r.autoSubmitted, autoReason: r.autoReason, late: r.late, voided: !!(r.grading && r.grading.method === "void"),
       blocked: (r.events || []).filter(function (e) { return /^blocked_/.test(e.type); }).length };
   }
   function fillClasses() {
@@ -203,6 +213,7 @@
       if (r.voided) flags.push('<span class="pill bad" title="' + esc(r.autoReason) + '">⛔ Huỷ – rời trang</span>');
       else if (r.auto) flags.push('<span class="pill bad" title="' + esc(r.autoReason) + '">Tự nộp</span>');
       if (r.late) flags.push('<span class="pill bad">Quá giờ</span>');
+      if (r.pending) flags.push('<span class="pill warn" title="Điểm tạm tính – chưa được AI chấm">⏳ Chờ AI</span>');
       if (r.blocked) flags.push('<span class="pill warn" title="Thử sao chép/dán">C/V ×' + r.blocked + '</span>');
       return '<tr class="click" data-id="' + esc(r.id) + '"><td>' + esc(r.stt) + '</td><td><b>' + esc(r.name) + '</b></td><td>' + esc(r.studentId) + '</td><td>' + esc(U.fmtDob(r.dob)) +
         '</td><td>' + esc(r.classCourse) + '</td><td>' + esc(r.lesson || "—") + '</td><td class="num">' + r.attemptNo + '</td><td>' + esc(U.fmtDate(r.submittedAt)) + '</td><td class="num">' + r.durationMin +

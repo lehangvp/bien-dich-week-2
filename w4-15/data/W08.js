@@ -3,6 +3,7 @@ window.EXAM = {
  "id": "W08",
  "title": "Tuần 8 – Business Contracts",
  "subtitle": "Advanced English Translation · Translation Practice",
+ "durationMin": 150,
  "texts": [
   {
    "id": "T1",

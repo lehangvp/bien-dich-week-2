@@ -7,7 +7,7 @@ window.APP_CONFIG = {
   API_URL: "https://script.google.com/macros/s/AKfycbx3vNM6HmKdu5y4Iq16OEt7L-eImncyVQDcL0P1cBPpRKs0szl-X0V0NkDLFvML5DH0-w/exec",
 
   DURATION_MIN: 120,         // thời gian làm bài (phút)
-  PASS_MARK: 7.0,            // điểm tối thiểu phải đạt (thang 10)
+  PASS_MARK: 6.0,            // điểm tối thiểu phải đạt (thang 10)
   MAX_LEAVES: 5,             // rời trang / chuyển tab đến lần này thì tự động nộp bài
   REDO_PREFILL: true,        // làm lại: giữ bản dịch lần trước để SV sửa theo nhận xét
   BLOCK_COPY_PASTE: true,    // chặn sao chép / dán / chuột phải trong khi làm bài

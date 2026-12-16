@@ -3,6 +3,7 @@ window.EXAM = {
  "id": "BD-M07",
  "title": "Module 7 – Translation of English Collocations & Idioms: Art & Art Works",
  "subtitle": "English Translation · Translation Practice",
+ "durationMin": 120,
  "texts": [
   {
    "id": "T1",

@@ -7,7 +7,7 @@
 (function () {
   "use strict";
   var C = window.APP_CONFIG, E = window.EXAM, $ = U.$, esc = U.esc;
-  var PASS = E.passMark || 7.0, PASS_PCT = Math.round(PASS * 10), MAX_LEAVES = E.maxLeaves || 5;
+  var PASS = E.passMark || 6.0, PASS_PCT = Math.round(PASS * 10), MAX_LEAVES = E.maxLeaves || 5;
   var SK = "tpp_state_" + E.id, STUK = "tp_student_v1";
   var S = null, stu = null, prog = null, tick = null, submitting = false, blurTimer = null, awayFrom = null, awayKind = "";
 
@@ -22,7 +22,7 @@
     if (!C.API_URL) return Promise.reject(new Error("Chưa nối GV Hub (API_URL trống)"));
     return fetch(C.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" },
       body: JSON.stringify(Object.assign({ action: action, appId: E.id, preview: C.PREVIEW || undefined }, data || {})) })
-      .then(function (r) { return r.json(); }).then(function (j) { if (!j.ok) throw new Error(j.error || "Lỗi máy chủ"); return j.data; });
+      .then(function (r) { return r.text(); }).then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error("Máy chủ đang quá tải hoặc quá thời gian xử lý"); } if (!j.ok) throw new Error(j.error || "Lỗi máy chủ"); return j.data; });
   }
   function show(id) {
     ["scr-info", "scr-list", "scr-run", "scr-grading", "scr-result"].forEach(function (s) { $("#" + s).classList.toggle("hidden", s !== id); });

@@ -12,8 +12,11 @@ window.API = (function () {
   function call(action, data) {
     var body = JSON.stringify(Object.assign({ action: action, appId: window.EXAM && window.EXAM.id, preview: C.PREVIEW || undefined }, data || {}));
     return fetch(C.API_URL, { method: "POST", body: body, headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow" })
-      .then(function (r) { return r.json(); })
-      .then(function (j) { if (!j.ok) throw new Error(j.error || "Lỗi máy chủ"); return j.data; });
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        var j; try { j = JSON.parse(t); } catch (e) { throw new Error("Máy chủ đang quá tải hoặc quá thời gian xử lý"); }
+        if (!j.ok) throw new Error(j.error || "Lỗi máy chủ"); return j.data;
+      });
   }
 
   /* ---------- chế độ chạy thử (localStorage) ---------- */
@@ -86,6 +89,7 @@ window.API = (function () {
   var server = {
     start: function (student) { return call("start", { student: student }); },
     submit: function (p) { return call("submit", p); },
+    grade: function (id) { return call("grade", { id: id }); },
     history: function (studentId, dob) { return call("history", { studentId: studentId, dob: dob }); },
     teacherList: function (pw) { return call("teacher_list", { password: pw }); },
     teacherDetail: function (pw, id) { return call("teacher_detail", { password: pw, id: id }); },

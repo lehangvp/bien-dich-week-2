@@ -35,6 +35,7 @@ function doPost(e) {
     else if (a === "submit") data = submit_(app, req);
     else if (a === "history") data = history_(app, req);
     else if (a === "progress") data = progress_(app, req);
+    else if (a === "grade") data = grade_(app, req);
     else if (a === "ping") data = { ok: true, app: app.id };
     else throw new Error("Hành động không hợp lệ");
     return out_({ ok: true, data: data });
@@ -143,7 +144,7 @@ function previewAction_(app, req) {
     if (req.voided) { lesson = (app.type === "vocab" || app.type === "practice") ? lessonOf_(app, req.lesson) : null; grading = { type: app.type, method: "void", items: [], correct: 0, n: 0, percent: 0, total: 0, texts: [] }; }
     else if (app.type === "practice") { lesson = lessonOf_(app, req.lesson); grading = gradePractice_(lesson, req.practice); }
     else if (app.type === "vocab") { lesson = lessonOf_(app, req.lesson); lesson.items.forEach(function (it) { answers[it.id] = clean_((req.answers || {})[it.id], 300); }); grading = gradeVocab_(app, lesson, answers); }
-    else { app.exam.texts.forEach(function (t) { t.segments.forEach(function (sg) { answers[sg.id] = clean_((req.answers || {})[sg.id], 6000); }); }); grading = gradeTranslation_(app, answers); }
+    else { app.exam.texts.forEach(function (t) { t.segments.forEach(function (sg) { answers[sg.id] = clean_((req.answers || {})[sg.id], 6000); }); }); grading = gradeTranslation_(app, answers, Date.now() + 270000); }
     var dur = Math.round((Date.now() - new Date(req.startedAt)) / 6000) / 10;
     var rec = { id: "preview", submittedAt: now, startedAt: clean_(req.startedAt, 40), durationMin: isNaN(dur) ? 0 : dur, late: false, lesson: lesson ? lesson.id : "",
       attemptNo: 1, student: st, leaves: Number(req.leaves) || 0, autoSubmitted: !!req.autoSubmitted, autoReason: clean_(req.autoReason, 120),
@@ -235,7 +236,7 @@ function submit_(app, req) {
 
   var grading = req.voided ? { type: app.type === "practice" ? "practice" : app.type === "vocab" ? "vocab" : "translation", method: "void", lesson: lesson ? lesson.id : "",
       items: [], correct: 0, n: 0, percent: 0, total: 0, texts: [], feedback: [] }
-    : app.type === "practice" ? gradePractice_(lesson, req.practice) : lesson ? gradeVocab_(app, lesson, answers) : gradeTranslation_(app, answers);
+    : app.type === "practice" ? gradePractice_(lesson, req.practice) : lesson ? gradeVocab_(app, lesson, answers) : quickTranslation_(app, answers);
   var limit = lesson ? lesson.durationMin : (app.durationMin || 120);
   var lock = LockService.getScriptLock(); lock.waitLock(30000);
   try {
@@ -249,6 +250,14 @@ function submit_(app, req) {
   return withKey_(app, rec, prev.concat([rec]));
 }
 
+/* Bước 1 của bài dịch: chấm tạm bằng thuật toán để LƯU NGAY; AI chấm ở bước 2 (action "grade") */
+function quickTranslation_(app, answers) {
+  var g = Grader.gradeHeuristic(app.exam, app.key, answers);
+  var filled = Object.keys(answers).some(function (k) { return String(answers[k] || "").trim(); });
+  g.aiPending = hasAIKey_() && filled;
+  return g;
+}
+
 function history_(app, req) {
   var id = clean_(req.studentId, 30).trim().toUpperCase(), dob = clean_(req.dob, 10);
   var list = all_(app).filter(function (r) { return r.student.studentId === id && r.student.dob === dob && (!req.lesson || r.lesson === req.lesson); });
@@ -257,6 +266,7 @@ function history_(app, req) {
 function withKey_(app, r, list) {
   var same = list.filter(function (x) { return (x.lesson || "") === (r.lesson || ""); });
   if (app.type === "practice") return r;
+  if (r.grading && r.grading.aiPending) return r;          /* điểm tạm tính – chưa mở đáp án */
   if (app.showKeyOnlyWhenPassed === false || same.some(function (x) { return x.passed; })) {
     if (app.type === "vocab") { var k = {}; lessonOf_(app, r.lesson).items.forEach(function (it) { k[it.id] = app.key[it.id]; }); r.key = k; }
     else r.key = app.key;
@@ -305,7 +315,7 @@ function gradeVocab_(app, lesson, answers) {
 }
 function finalOf_(app, r) {
   var s = (r.teacherScore !== "" && r.teacherScore != null) ? Number(r.teacherScore) : Number(r.grading.total);
-  r.finalScore = Math.round(s * 10) / 10; r.passed = r.finalScore >= (app.passMark || 7); return r;
+  r.finalScore = Math.round(s * 10) / 10; r.passed = r.finalScore >= (app.passMark || 6); return r;
 }
 
 function toRow_(r) {
@@ -360,73 +370,102 @@ function hub_delete(pw, appId, id) {
   try { var f = find_(app, id); subSheet_(app).deleteRow(f.row); } finally { lock.releaseLock(); }
   return true;
 }
-function hub_appMeta(pw, appId) { auth_(pw); var a = getApp_(appId); return { id: a.id, name: a.name, url: a.url, type: a.type, exam: a.exam, passMark: a.passMark || 7, durationMin: a.durationMin || 120 }; }
+function hub_appMeta(pw, appId) { auth_(pw); var a = getApp_(appId); return { id: a.id, name: a.name, url: a.url, type: a.type, exam: a.exam, passMark: a.passMark || 6, durationMin: a.durationMin || 120 }; }
 
-/* ===================== GỌI AI ===================== */
-function callAI_(prompt) {
-  var p = props_(), pref = p.getProperty("AI_PROVIDER") || "claude";
-  var order = [pref].concat(["claude", "openai", "gemini"].filter(function (x) { return x !== pref; }));
-  var keys = { claude: p.getProperty("CLAUDE_KEY"), openai: p.getProperty("OPENAI_KEY"), gemini: p.getProperty("GEMINI_KEY") };
-  var errs = [];
-  for (var i = 0; i < order.length; i++) {
-    var prov = order[i]; if (!keys[prov]) continue;
-    try { return { provider: prov, json: parseJson_(fetchAI_(prov, keys[prov], p.getProperty(prov.toUpperCase() + "_MODEL") || DEFAULT_MODELS[prov], prompt)) }; }
-    catch (e) { errs.push(prov + ": " + e.message); }
+/* ===================== CHẤM BÀI DỊCH (song song, có giới hạn thời gian) ===================== */
+function aiRequest_(prov, key, model, prompt) {
+  var r = { method: "post", contentType: "application/json", muteHttpExceptions: true };
+  if (prov === "claude") {
+    r.url = "https://api.anthropic.com/v1/messages";
+    r.headers = { "x-api-key": key, "anthropic-version": "2023-06-01" };
+    r.payload = JSON.stringify({ model: model, max_tokens: 2500, temperature: 0.2,
+      system: "Bạn là giảng viên chấm bài dịch. Chỉ trả lời bằng một đối tượng JSON hợp lệ, ngắn gọn, không thêm chữ nào khác.",
+      messages: [{ role: "user", content: prompt }] });
+  } else if (prov === "openai") {
+    r.url = "https://api.openai.com/v1/chat/completions";
+    r.headers = { Authorization: "Bearer " + key };
+    r.payload = JSON.stringify({ model: model, temperature: 0.2, response_format: { type: "json_object" },
+      messages: [{ role: "system", content: "Bạn là giảng viên chấm bài dịch. Chỉ trả lời bằng JSON ngắn gọn." }, { role: "user", content: prompt }] });
+  } else {
+    r.url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
+    r.payload = JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } });
   }
-  throw new Error(errs.length ? errs.join(" | ") : "Chưa nhập khoá AI nào trong Cài đặt");
+  return r;
+}
+function aiText_(prov, resp) {
+  var j = JSON.parse(resp.getContentText());
+  if (prov === "claude") return j.content.map(function (c) { return c.text || ""; }).join("");
+  if (prov === "openai") return j.choices[0].message.content;
+  return j.candidates[0].content.parts.map(function (x) { return x.text || ""; }).join("");
+}
+function providers_() {
+  var p = props_(), pref = p.getProperty("AI_PROVIDER") || "claude";
+  return [pref].concat(["claude", "openai", "gemini"].filter(function (x) { return x !== pref; }))
+    .filter(function (x) { return p.getProperty({ claude: "CLAUDE_KEY", openai: "OPENAI_KEY", gemini: "GEMINI_KEY" }[x]); })
+    .map(function (x) { return { prov: x, key: p.getProperty({ claude: "CLAUDE_KEY", openai: "OPENAI_KEY", gemini: "GEMINI_KEY" }[x]), model: p.getProperty(x.toUpperCase() + "_MODEL") || DEFAULT_MODELS[x] }; });
+}
+/* Gửi nhiều prompt cùng lúc; thử lần lượt các nhà cung cấp cho tới khi hết thời gian */
+function callAIMany_(prompts, deadline) {
+  var provs = providers_(), out = prompts.map(function () { return null; }), errs = [];
+  var pending = prompts.map(function (_, i) { return i; });
+  for (var k = 0; k < provs.length * 2 && pending.length; k++) {
+    var P = provs[k % provs.length];
+    if (Date.now() > deadline - 20000) break;
+    var reqs = pending.map(function (i) { return aiRequest_(P.prov, P.key, P.model, prompts[i]); }), resps;
+    try { resps = UrlFetchApp.fetchAll(reqs); }
+    catch (e) {   /* một yêu cầu lỗi mạng → thử từng cái */
+      resps = reqs.map(function (r) { try { return Date.now() < deadline - 20000 ? UrlFetchApp.fetch(r.url, r) : null; } catch (x) { errs.push(P.prov + ": " + x.message); return null; } });
+    }
+    var next = [];
+    pending.forEach(function (i, n) {
+      var rs = resps[n];
+      try {
+        if (!rs) throw new Error("không phản hồi");
+        if (rs.getResponseCode() !== 200) throw new Error("HTTP " + rs.getResponseCode() + " " + rs.getContentText().slice(0, 120));
+        out[i] = { provider: P.prov, json: parseJson_(aiText_(P.prov, rs)) };
+      } catch (e) { errs.push(P.prov + ": " + e.message); next.push(i); }
+    });
+    pending = next;
+    if (pending.length && k + 1 < provs.length * 2) Utilities.sleep(2000);
+  }
+  if (errs.length) Logger.log("AI lỗi: " + errs.join(" | "));
+  return out;
+}
+function callAI_(prompt) {
+  var r = callAIMany_([prompt], Date.now() + 120000)[0];
+  if (!r) throw new Error("AI không phản hồi – kiểm tra khoá / model trong Cài đặt (xem nhật ký Executions)");
+  return r;
 }
 function parseJson_(txt) {
   txt = String(txt).replace(/```json|```/g, "");
   var a = txt.indexOf("{"), b = txt.lastIndexOf("}");
   return JSON.parse(txt.slice(a, b + 1));
 }
-function fetchAI_(prov, key, model, prompt) {
-  var url, opt = { method: "post", contentType: "application/json", muteHttpExceptions: true };
-  if (prov === "claude") {
-    url = "https://api.anthropic.com/v1/messages";
-    opt.headers = { "x-api-key": key, "anthropic-version": "2023-06-01" };
-    opt.payload = JSON.stringify({ model: model, max_tokens: 4000, temperature: 0.2,
-      system: "Bạn là giảng viên chấm bài dịch. Chỉ trả lời bằng một đối tượng JSON hợp lệ, không thêm chữ nào khác.",
-      messages: [{ role: "user", content: prompt }] });
-  } else if (prov === "openai") {
-    url = "https://api.openai.com/v1/chat/completions";
-    opt.headers = { Authorization: "Bearer " + key };
-    opt.payload = JSON.stringify({ model: model, temperature: 0.2, response_format: { type: "json_object" },
-      messages: [{ role: "system", content: "Bạn là giảng viên chấm bài dịch. Chỉ trả lời bằng JSON." }, { role: "user", content: prompt }] });
-  } else {
-    url = "https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent?key=" + encodeURIComponent(key);
-    opt.payload = JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: "application/json" } });
-  }
-  var resp, tries = 0;
-  while (true) {
-    resp = UrlFetchApp.fetch(url, opt);
-    var code = resp.getResponseCode();
-    if (code === 200) break;
-    if ((code === 429 || code === 529 || code >= 500) && ++tries < 3) { Utilities.sleep(3000 * tries); continue; }
-    throw new Error("HTTP " + code + " " + resp.getContentText().slice(0, 200));
-  }
-  var j = JSON.parse(resp.getContentText());
-  if (prov === "claude") return j.content.map(function (c) { return c.text || ""; }).join("");
-  if (prov === "openai") return j.choices[0].message.content;
-  return j.candidates[0].content.parts.map(function (x) { return x.text || ""; }).join("");
-}
+function hasAIKey_() { var p = props_(); return !!(p.getProperty("CLAUDE_KEY") || p.getProperty("OPENAI_KEY") || p.getProperty("GEMINI_KEY")); }
 
-/* ===================== CHẤM BÀI DỊCH ===================== */
-function gradeTranslation_(app, answers) {
+function gradeTranslation_(app, answers, deadline) {
   var heur = Grader.gradeHeuristic(app.exam, app.key, answers);
-  var p = props_();
-  if (!p.getProperty("CLAUDE_KEY") && !p.getProperty("OPENAI_KEY") && !p.getProperty("GEMINI_KEY")) return heur;
-  var used = [], allAi = true;
-  var texts = app.exam.texts.map(function (t, i) {
+  if (!hasAIKey_()) return heur;
+  deadline = deadline || (Date.now() + 240000);
+  var idx = [], prompts = [];
+  app.exam.texts.forEach(function (t, i) {
     var filled = t.segments.filter(function (s) { return String(answers[s.id] || "").trim(); }).length;
-    if (!filled) { allAi = false; return heur.texts[i]; }
-    try { var r = gradeText_(app, t, answers); used.push(r.provider); return r; }
-    catch (e) { Logger.log("AI lỗi: " + e); allAi = false; var h = heur.texts[i]; h.feedback = h.feedback.concat(["(Chấm dự phòng bằng thuật toán do AI tạm thời không phản hồi.)"]); return h; }
+    if (filled) { idx.push(i); prompts.push(textPrompt_(app, t, answers)); }
   });
-  return Grader.finalize(texts, allAi ? "ai:" + (used[0] || "") : "auto");
+  var res = prompts.length ? callAIMany_(prompts, deadline) : [], used = [], allAi = idx.length === app.exam.texts.length;
+  var texts = app.exam.texts.map(function (t, i) {
+    var k = idx.indexOf(i), r = k >= 0 ? res[k] : null, g = null;
+    if (r) { try { g = textResult_(t, r); used.push(r.provider); } catch (e) { Logger.log("JSON AI lỗi: " + e); } }
+    if (!g) { if (k >= 0) allAi = false; g = heur.texts[i]; if (k >= 0) g.feedback = g.feedback.concat(["(Điểm tạm tính bằng thuật toán – AI chưa chấm được phần này.)"]); }
+    return g;
+  });
+  if (!idx.length) allAi = false;
+  var out = Grader.finalize(texts, allAi ? "ai:" + (used[0] || "") : "auto");
+  out.aiPending = !allAi && idx.length > 0;
+  return out;
 }
 
-function gradeText_(app, t, answers) {
+function textPrompt_(app, t, answers) {
   var rub = Grader.RUBRIC.map(function (c) {
     return "### " + c.key + " – " + c.name + "\n" + Grader.BANDS.map(function (b) { return "- " + b.name + " (" + b.min.toFixed(1) + "–" + b.max.toFixed(1) + "): " + c.bands[b.key]; }).join("\n");
   }).join("\n\n");
@@ -435,7 +474,7 @@ function gradeText_(app, t, answers) {
       "\nBẢN DỊCH SV: " + (String(answers[s.id] || "").trim() || "(BỎ TRỐNG)");
   }).join("\n\n");
   var dirTxt = t.direction === "vi-en" ? "tiếng Việt sang tiếng Anh" : "tiếng Anh sang tiếng Việt";
-  var prompt = [
+  return [
     "Bạn là giảng viên chấm bài biên dịch " + dirTxt + " của sinh viên đại học ngành Ngôn ngữ Anh. Chấm nghiêm túc, công bằng, đúng tiêu chí.",
     "QUY TẮC:",
     "- Chấm 5 tiêu chí, mỗi tiêu chí một điểm từ 1.0 đến 10.0 (một chữ số thập phân), chọn đúng khung điểm theo mô tả mức độ bên dưới.",
@@ -443,16 +482,18 @@ function gradeText_(app, t, answers) {
     "- Đoạn bỏ trống = bỏ ý: trừ mạnh Accuracy và Shifts/Omissions, tỉ lệ với phần bỏ trống.",
     "- Sai số liệu, năm, tên riêng, thuật ngữ chuyên ngành là lỗi chính xác. Đổi đơn vị đo (dặm/feet → km/m) đúng hoặc giữ nguyên đơn vị gốc đều được.",
     "- Nếu bản dịch có dấu hiệu dịch máy (văn phong máy, sai ngữ cảnh kiểu Google Translate) hoặc chép văn bản nguồn, chấm theo mức Trung bình/Kém của Accuracy.",
-    "- Viết nhận xét bằng tiếng Việt, cụ thể, có dẫn ví dụ lỗi và gợi ý sửa ngắn gọn.",
+    "- Viết nhận xét bằng tiếng Việt, cụ thể, ngắn gọn, có dẫn ví dụ lỗi và gợi ý sửa.",
     "", "TIÊU CHÍ (Mẫu 8-TNN):", rub, "",
     (app.markingGuide ? "HƯỚNG DẪN CHẤM BỔ SUNG CỦA GIẢNG VIÊN (dùng để quyết định mức trừ điểm trong từng tiêu chí):\n" + app.markingGuide + "\n" : ""),
     (app.teacherNotes && app.teacherNotes[t.id] ? "GHI CHÚ CHẤM RIÊNG CHO BÀI NÀY (thuật ngữ bắt buộc, lỗi hay gặp):\n" + app.teacherNotes[t.id] + "\n" : ""),
     "Đáp án tham khảo có thể kèm dòng ★ (cấu trúc → cách chuyển dịch, cấu trúc tương đương): mọi cấu trúc tương đương đều được chấp nhận.",
     "", "BÀI LÀM (" + t.title + "):", segs, "",
-    'Trả về DUY NHẤT JSON đúng cấu trúc: {"criteria":{"accuracy":{"score":0,"comment":""},"choice":{"score":0,"comment":""},"register":{"score":0,"comment":""},"grammar":{"score":0,"comment":""},"shifts":{"score":0,"comment":""}},' +
-    '"feedback":["2–4 nhận xét tổng quát"],"notes":{"<mã đoạn>":"lỗi chính và gợi ý sửa (chỉ ghi cho đoạn có lỗi đáng kể, tối đa 2 câu)"}}'
+    'Trả về DUY NHẤT JSON đúng cấu trúc (mỗi comment tối đa 2 câu): {"criteria":{"accuracy":{"score":0,"comment":""},"choice":{"score":0,"comment":""},"register":{"score":0,"comment":""},"grammar":{"score":0,"comment":""},"shifts":{"score":0,"comment":""}},' +
+    '"feedback":["2–4 nhận xét tổng quát"],"notes":{"<mã đoạn>":"lỗi chính và gợi ý sửa (chỉ ghi cho tối đa 8 đoạn có lỗi đáng kể nhất, mỗi đoạn tối đa 2 câu)"}}'
   ].join("\n");
-  var res = callAI_(prompt), o = res.json, crit = {};
+}
+function textResult_(t, res) {
+  var o = res.json, crit = {};
   Grader.RUBRIC.forEach(function (c) {
     var v = o.criteria && o.criteria[c.key]; var sc = Number(v && v.score);
     if (isNaN(sc)) throw new Error("Thiếu điểm tiêu chí " + c.key);
@@ -464,3 +505,20 @@ function gradeText_(app, t, answers) {
   return { id: t.id, title: t.title, criteria: crit, total: tot, band: Grader.bandOf(tot).name, provider: res.provider,
     feedback: (o.feedback || []).slice(0, 5).map(function (x) { return String(x).slice(0, 400); }), notes: notes, method: "ai" };
 }
+
+/* Bước 2: chấm AI một bài đã lưu (SV gọi ngay sau khi nộp; GV gọi lại từ trang GV) */
+function gradeSaved_(app, id) {
+  var f = find_(app, id), r = f.rec;
+  if (!r.grading || !r.grading.aiPending) return r;
+  var g = gradeTranslation_(app, r.answers, Date.now() + 270000);
+  var lock = LockService.getScriptLock(); lock.waitLock(30000);
+  try { f = find_(app, id); r = f.rec; r.grading = g; finalOf_(app, r); write_(app, r, f.row); }
+  finally { lock.releaseLock(); }
+  return r;
+}
+function grade_(app, req) {
+  var r = gradeSaved_(app, clean_(req.id, 60));
+  var list = all_(app).filter(function (x) { return x.student.studentId === r.student.studentId; });
+  return withKey_(app, r, list);
+}
+function hub_gradePending(pw, appId, id) { auth_(pw); var r = gradeSaved_(getApp_(appId), id); delete r.answers; return r; }

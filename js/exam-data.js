@@ -6,7 +6,8 @@
 window.EXAM = {
   id: "W2-GEOGRAPHY",
   title: "Week 2 – Geography: Vietnam",
-  subtitle: "Translation Practice (Biên dịch tiếng Anh)",
+  subtitle: "Translation Practice (Biên dịch tiếng Anh nâng cao)",
+  durationMin: 150,
   texts: [
     {
       id: "T1",

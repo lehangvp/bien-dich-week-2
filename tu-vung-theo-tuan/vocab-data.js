@@ -2,7 +2,7 @@
 window.EXAM = {
  "id": "VOCAB-W2-15",
  "title": "Từ vựng & cấu trúc dịch theo tuần – Tuần 2 đến 15",
- "passMark": 7.0,
+ "passMark": 6.0,
  "maxLeaves": 5,
  "lessons": [
   {
@@ -332,7 +332,7 @@ window.EXAM = {
     }
    ],
    "typed": [],
-   "durationMin": 30
+   "durationMin": 45
   },
   {
    "id": "L2",
@@ -668,7 +668,7 @@ window.EXAM = {
     }
    ],
    "typed": [],
-   "durationMin": 30
+   "durationMin": 45
   },
   {
    "id": "L3",
@@ -977,7 +977,7 @@ window.EXAM = {
     }
    ],
    "typed": [],
-   "durationMin": 30
+   "durationMin": 45
   },
   {
    "id": "L4",
@@ -1318,7 +1318,7 @@ window.EXAM = {
     }
    ],
    "typed": [],
-   "durationMin": 30
+   "durationMin": 45
   },
   {
    "id": "L5",
@@ -1631,7 +1631,7 @@ window.EXAM = {
     }
    ],
    "typed": [],
-   "durationMin": 30
+   "durationMin": 45
   },
   {
    "id": "L6",
@@ -1955,7 +1955,7 @@ window.EXAM = {
     }
    ],
    "typed": [],
-   "durationMin": 30
+   "durationMin": 45
   },
   {
    "id": "L7",
@@ -2290,7 +2290,7 @@ window.EXAM = {
     }
    ],
    "typed": [],
-   "durationMin": 30
+   "durationMin": 45
   }
  ]
 };

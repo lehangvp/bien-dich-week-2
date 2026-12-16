@@ -3,6 +3,7 @@ window.EXAM = {
  "id": "BD-M06",
  "title": "Module 6 – Translation of Metaphors & Cultural Terms: Culture & Beliefs",
  "subtitle": "English Translation · Translation Practice",
+ "durationMin": 120,
  "texts": [
   {
    "id": "T1",

@@ -2,7 +2,7 @@
 window.EXAM = {
  "id": "W23-VOCAB",
  "title": "Weeks 2 & 3 – The Earth and its Belongings",
- "passMark": 8.0,
+ "passMark": 6.0,
  "maxLeaves": 5,
  "lessons": [
   {
@@ -231,7 +231,7 @@ window.EXAM = {
     }
    ],
    "typed": [],
-   "durationMin": 30
+   "durationMin": 45
   },
   {
    "id": "L2",
@@ -496,7 +496,7 @@ window.EXAM = {
      "x": "Cục Quản lý Thực phẩm và Dược phẩm Hoa Kỳ."
     }
    ],
-   "durationMin": 30
+   "durationMin": 45
   },
   {
    "id": "L3",
@@ -738,7 +738,7 @@ window.EXAM = {
     }
    ],
    "typed": [],
-   "durationMin": 30
+   "durationMin": 45
   },
   {
    "id": "L4",
@@ -1010,7 +1010,7 @@ window.EXAM = {
      "x": "Theo phần New words của bài."
     }
    ],
-   "durationMin": 30
+   "durationMin": 45
   },
   {
    "id": "L5",
@@ -1221,7 +1221,7 @@ window.EXAM = {
     }
    ],
    "typed": [],
-   "durationMin": 30
+   "durationMin": 45
   },
   {
    "id": "L6",
@@ -1390,7 +1390,7 @@ window.EXAM = {
      "x": ""
     }
    ],
-   "durationMin": 30
+   "durationMin": 45
   }
  ]
 };

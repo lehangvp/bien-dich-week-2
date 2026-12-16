@@ -3,6 +3,7 @@ window.EXAM = {
  "id": "BD-M08",
  "title": "Module 8 – Machine & Computer-Assisted Translation: Socio-economics",
  "subtitle": "English Translation · Translation Practice",
+ "durationMin": 120,
  "texts": [
   {
    "id": "T1",

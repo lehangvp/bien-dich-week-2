@@ -5,7 +5,7 @@
 var Grader = (function () {
   "use strict";
 
-  var PASS_MARK = 7.0;
+  var PASS_MARK = 6.0;
 
   var BANDS = [
     { key: "xs", name: "Xuất sắc", min: 9.0, max: 10 },

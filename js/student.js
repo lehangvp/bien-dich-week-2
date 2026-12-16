@@ -4,6 +4,7 @@
 (function () {
   "use strict";
   var C = window.APP_CONFIG, E = window.EXAM, $ = U.$, esc = U.esc;
+  if (E.durationMin) C.DURATION_MIN = E.durationMin;   /* thời gian riêng của từng môn: nâng cao 150', cơ bản 120' */
   var SK = E.id === "W2-GEOGRAPHY" ? "tp_state_v1" : "tp_state_v1_" + E.id, STUK = "tp_student_v1", LASTK = "tp_last_result_v1_" + E.id;
   var S = null;               // trạng thái bài đang làm
   var tick = null, warned = {}, submitting = false, blurTimer = null, awayFrom = null, awayKind = "";
@@ -159,7 +160,7 @@
     S.answers[ta.dataset.id] = ta.value;
     autosize(ta); updWc(ta);
     clearTimeout(saveT);
-    saveT = setTimeout(function () { persist(); var sv = ta.parentNode.querySelector(".sv"); sv.textContent = "Đã lưu nháp"; setTimeout(function () { sv.textContent = ""; }, 1500); updProgress(); }, 400);
+    saveT = setTimeout(function () { if (!S || S.phase !== "exam") return; persist(); var sv = ta.parentNode.querySelector(".sv"); sv.textContent = "Đã lưu nháp"; setTimeout(function () { sv.textContent = ""; }, 1500); updProgress(); }, 400);
   }
   function autosize(ta) { ta.style.height = "auto"; ta.style.height = Math.max(140, ta.scrollHeight + 4) + "px"; }
   function updWc(ta) { ta.parentNode.querySelector(".wc").textContent = U.words(ta.value) + " từ"; }
@@ -269,7 +270,7 @@
 
   function submit(auto, reason) {
     if (submitting || !S) return;
-    submitting = true; clearInterval(tick);
+    submitting = true; clearInterval(tick); clearTimeout(saveT);
     Array.prototype.forEach.call(document.querySelectorAll("#segments textarea"), function (ta) { S.answers[ta.dataset.id] = ta.value; });
     logEv(auto ? "auto_submit" : "submit", reason || "Nộp bài");
     S.phase = "submitting";
@@ -284,14 +285,31 @@
     show("scr-grading"); $("#gradeErr").textContent = ""; $("#btnRetrySubmit").classList.add("hidden");
     API.submit(S.payload).then(function (res) {
       store(LASTK, res);
-      var stu = S.student; S = null; localStorage.removeItem(SK); submitting = false;
-      showResult(res, true, stu);
+      S = null; localStorage.removeItem(SK); submitting = false;
+      if (res.grading && res.grading.aiPending && API.grade) return gradeAI(res, 0);
+      showResult(res, true);
     }).catch(function (err) {
       $("#gradeErr").textContent = "Chưa nộp được: " + err.message + ". Bài làm vẫn được lưu trên máy – hãy kiểm tra mạng rồi bấm thử lại.";
       $("#btnRetrySubmit").classList.remove("hidden");
     });
   }
   $("#btnRetrySubmit").onclick = sendPayload;
+
+  /* Bước 2: bài ĐÃ LƯU – chờ AI chấm theo tiêu chí (tự thử lại nếu AI bận) */
+  function gradeAI(saved, tries) {
+    show("scr-grading");
+    $("#scr-grading h2").textContent = "✓ Đã lưu bài – đang chấm theo tiêu chí bằng AI…";
+    $("#scr-grading p.muted").textContent = "Bài của bạn đã được lưu an toàn. Việc chấm có thể mất 1–4 phút, vui lòng không đóng trang.";
+    $("#gradeErr").textContent = tries ? "AI đang bận, đang thử lại lần " + tries + "…" : "";
+    API.grade(saved.id).then(function (res) {
+      store(LASTK, res);
+      if (res.grading && res.grading.aiPending && tries < 2) return setTimeout(function () { gradeAI(res, tries + 1); }, 20000);
+      showResult(res, true);
+    }).catch(function () {
+      if (tries < 2) return setTimeout(function () { gradeAI(saved, tries + 1); }, 20000);
+      showResult(saved, true);
+    });
+  }
 
   /* ---------- kết quả ---------- */
   function showResult(r, canRedo) {
