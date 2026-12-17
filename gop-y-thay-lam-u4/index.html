@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#e0567f">
+<title>Góp ý ẩn danh – Giảng mẫu Unit 4: Urbanisation (Reading) – Thầy Lâm</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Baloo+2:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#7a2348; --navy-2:#b03a68; --red:#e0567f; --gold:#e2a93b; --cream:#fffaf0; --paper:#fdf6e9;
+  --mint:#7fcf9f; --mint-2:#e3f6ea; --pink:#ff9fb5; --pink-2:#ffe8ee; --sky:#dff0ff; --ink:#243046; --muted:#6c7489;
+  --line:#f0e2c6; --r:22px; --shadow:0 2px 0 #f1e3c4, 0 10px 30px rgba(27,58,107,.08);
+  --round:"Baloo 2","Be Vietnam Pro",system-ui,sans-serif; --sans:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:var(--sans);color:var(--ink);background:var(--paper);line-height:1.55;font-size:16px;-webkit-text-size-adjust:100%;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:radial-gradient(circle at 8% 12%,#fff3d6 0 120px,transparent 121px),radial-gradient(circle at 92% 30%,#e8f6ee 0 140px,transparent 141px),
+  radial-gradient(circle at 15% 85%,#ffeef2 0 110px,transparent 111px),radial-gradient(#f3e4c4 1.2px,transparent 1.4px) 0 0/22px 22px,var(--paper)}
+.hidden{display:none!important}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px 140px}
+
+/* ---------- đầu trang ---------- */
+.hero{position:relative;margin:18px 0 0;background:#fff;border-radius:28px;padding:22px 22px 20px;box-shadow:var(--shadow);border:2px solid var(--line);overflow:hidden;text-align:center}
+.hero::before,.hero::after{content:"";position:absolute;width:160px;height:160px;border-radius:50%;opacity:.55}
+.hero::before{background:#fff1cf;left:-60px;top:-70px}.hero::after{background:#e3f6ea;right:-50px;bottom:-80px}
+.hero>*{position:relative}
+.school{font-size:.74rem;font-weight:700;letter-spacing:.04em;color:var(--navy);text-transform:uppercase;line-height:1.4}
+.school span{display:block;font-weight:600;opacity:.8}
+.hero h1{font-family:var(--round);font-size:clamp(1.55rem,5.4vw,2.2rem);line-height:1.12;margin:12px 0 4px;color:var(--red)}
+.hero h1 small{display:block;color:var(--navy);font-size:.58em;margin-bottom:2px}
+.ribbon{display:inline-block;background:var(--navy);color:#fff;font-weight:700;font-size:.82rem;padding:4px 16px;border-radius:999px;margin:6px 0 12px;box-shadow:0 3px 0 #5a1734}
+.lesson{background:#fde8ef;border:2px dashed #f09ab4;border-radius:18px;padding:10px 14px;margin:4px auto 0;max-width:560px}
+.lesson b{font-family:var(--round);color:#b03a68;font-size:1.05rem;display:block;line-height:1.25}
+.lesson i{color:#f06a2a;font-weight:700;font-size:.92rem}
+.meta{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.pill{background:var(--cream);border:1.5px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.82rem;font-weight:600;color:var(--navy)}
+.anon{margin-top:14px;display:inline-flex;align-items:center;gap:8px;background:var(--pink-2);color:#a2324f;font-weight:700;font-size:.88rem;padding:7px 14px;border-radius:14px}
+
+/* ---------- thanh tiến độ ---------- */
+.progress{position:sticky;top:0;z-index:20;padding:10px 0 8px;background:linear-gradient(var(--paper) 70%,transparent)}
+.bar{height:14px;background:#fff;border:2px solid var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--mint),#a8e0b9 60%,var(--gold));border-radius:999px;transition:width .4s cubic-bezier(.3,1.4,.6,1)}
+.bar-t{display:flex;justify-content:space-between;font-size:.76rem;font-weight:700;color:var(--muted);margin-top:3px}
+
+/* ---------- thẻ câu hỏi ---------- */
+.sec{margin-top:22px}
+.sec-h{display:flex;align-items:center;gap:10px;margin:0 0 10px 4px}
+.sec-h .num{width:38px;height:38px;border-radius:14px;display:grid;place-items:center;font-family:var(--round);font-weight:800;font-size:1.2rem;color:#fff;background:var(--navy);box-shadow:0 3px 0 #5a1734;flex:none;transform:rotate(-6deg)}
+.sec-h h2{font-family:var(--round);font-size:1.3rem;margin:0;color:var(--navy);line-height:1.2}
+.card{background:#fff;border:2px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:18px}
+.card+.card{margin-top:12px}
+.q{font-weight:700;margin:0 0 10px;font-size:1rem}
+.q .req{color:var(--red)}
+.hint{color:var(--muted);font-size:.85rem;font-weight:500;display:block;margin-top:2px}
+
+/* chips */
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:2px solid var(--line);background:var(--cream);border-radius:999px;padding:7px 14px;font:inherit;font-size:.9rem;font-weight:600;color:var(--ink);cursor:pointer;transition:transform .12s,background .15s,border-color .15s}
+.chip:hover{transform:translateY(-2px)}
+.chip[aria-pressed=true]{background:var(--mint-2);border-color:var(--mint);color:#1f6e45}
+.chip[aria-pressed=true]::before{content:"✓ "}
+.chip.role[aria-pressed=true]{background:#e6eefc;border-color:var(--navy-2);color:var(--navy)}
+
+/* tim */
+.hearts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.heart{border:0;background:none;padding:2px;cursor:pointer;font-size:2.1rem;line-height:1;filter:grayscale(1) opacity(.35);transition:transform .15s,filter .15s}
+.heart.on{filter:none}
+.heart:hover{transform:scale(1.15) rotate(-6deg)}
+.heart.pop{animation:pop .35s}
+@keyframes pop{50%{transform:scale(1.4) rotate(8deg)}}
+.h-lbl{font-family:var(--round);font-weight:700;color:var(--red);margin-left:6px;min-width:90px}
+
+/* mặt cười cho tiêu chí */
+.crit{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;padding:10px 0;border-top:1.5px dashed var(--line)}
+.crit:first-of-type{border-top:0;padding-top:0}
+.crit .t{font-size:.93rem;font-weight:500}
+.faces{display:flex;gap:2px}
+.face{border:0;background:none;cursor:pointer;font-size:1.55rem;padding:2px 3px;filter:grayscale(1) opacity(.35);transition:transform .15s,filter .15s;line-height:1}
+.face.on{filter:none;transform:scale(1.18)}
+.face:hover{filter:none}
+@media (max-width:560px){.crit{grid-template-columns:1fr}.faces{justify-content:space-between}.face{font-size:1.75rem}}
+.legend{display:flex;justify-content:flex-end;gap:10px;font-size:.74rem;color:var(--muted);margin:-4px 0 6px;flex-wrap:wrap}
+
+/* ô nhập */
+textarea,input[type=text]{width:100%;font:inherit;color:inherit;background:var(--cream);border:2px solid var(--line);border-radius:16px;padding:11px 14px;outline:none;transition:border .15s,box-shadow .15s,background .15s;resize:vertical}
+textarea{min-height:92px}
+textarea:focus,input:focus{border-color:var(--mint);background:#fff;box-shadow:0 0 0 4px rgba(127,207,159,.25)}
+.three{display:grid;gap:10px}
+.three label{display:flex;gap:10px;align-items:flex-start}
+.three .n{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-family:var(--round);font-weight:800;color:#fff;margin-top:8px}
+.three label:nth-child(1) .n{background:var(--red)}.three label:nth-child(2) .n{background:var(--gold)}.three label:nth-child(3) .n{background:var(--mint)}
+.three textarea{min-height:56px}
+.sub{margin-top:12px}
+
+/* nút gửi */
+.send{display:block;width:100%;margin:26px 0 0;border:0;cursor:pointer;font-family:var(--round);font-weight:800;font-size:1.3rem;color:#fff;
+  background:linear-gradient(180deg,#f07a6a,#e0567f);border-radius:20px;padding:15px;box-shadow:0 6px 0 #a83158,0 14px 24px rgba(224,86,127,.25);transition:transform .1s,box-shadow .1s}
+.send:active{transform:translateY(4px);box-shadow:0 2px 0 #a83158}
+.send[disabled]{opacity:.6;cursor:wait}
+.err{color:var(--red);font-weight:700;text-align:center;margin-top:12px;min-height:1.4em}
+.note{text-align:center;color:var(--muted);font-size:.82rem;margin-top:8px}
+.shake{animation:shake .45s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.need{border-color:#f3a59c!important;background:#fff4f2!important}
+
+/* ---------- linh vật Mầm Xanh ---------- */
+.buddy{position:fixed;right:14px;bottom:14px;z-index:30;width:132px;pointer-events:none}
+.buddy svg{width:100%;height:auto;display:block;animation:float 3.4s ease-in-out infinite;filter:drop-shadow(0 8px 10px rgba(27,58,107,.15))}
+@keyframes float{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-14px) rotate(2deg)}}
+.buddy .leafL{transform-origin:62px 40px;animation:wiggle 2.2s ease-in-out infinite}
+.buddy .leafR{transform-origin:66px 40px;animation:wiggle 2.2s ease-in-out infinite reverse}
+@keyframes wiggle{50%{transform:rotate(9deg)}}
+.buddy .eyes{animation:blink 4s infinite;transform-origin:64px 74px}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.bubble{position:absolute;right:104px;bottom:96px;width:max-content;max-width:210px;background:#fff;border:2px solid var(--line);border-radius:18px 18px 4px 18px;
+  padding:8px 12px;font-size:.84rem;font-weight:600;color:var(--navy);box-shadow:var(--shadow);transition:opacity .25s,transform .25s}
+.bubble.swap{opacity:0;transform:translateY(6px)}
+@media (max-width:560px){.buddy{width:96px;right:6px;bottom:6px}.bubble{right:74px;bottom:72px;max-width:170px;font-size:.78rem}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- màn cảm ơn ---------- */
+.thanks{text-align:center;padding:30px 20px}
+.thanks svg{width:170px;animation:float 3s ease-in-out infinite}
+.thanks h2{font-family:var(--round);color:var(--red);font-size:2rem;margin:8px 0 4px}
+.thanks p{margin:6px auto;max-width:440px}
+.ghost{margin-top:14px;background:none;border:2px solid var(--line);border-radius:999px;padding:8px 18px;font:inherit;font-weight:700;color:var(--navy);cursor:pointer}
+.confetti{position:fixed;top:-20px;z-index:50;font-size:1.4rem;pointer-events:none;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(540deg)}}
+.testbar{background:#fff3d6;color:#8a5a00;text-align:center;font-weight:700;font-size:.84rem;padding:6px}
+</style>
+</head>
+<body>
+<div id="testBar" class="testbar hidden">🧪 Chế độ chạy thử của giảng viên – phiếu được đánh dấu “Thử nghiệm”, không tính vào kết quả.</div>
+
+<div class="wrap" id="formScreen">
+  <header class="hero">
+    <div class="school">Trường Ngoại ngữ – Đại học Thái Nguyên<span>Khoa Tiếng Anh · Bộ môn Phương pháp giảng dạy tiếng Anh</span></div>
+    <h1><small>Phiếu góp ý</small>Bài giảng mẫu<br>của thầy Lâm</h1>
+    <div class="ribbon">Năm học 2026–2027</div>
+    <div class="lesson">
+      <b>Unit 4: Urbanisation · Reading</b>
+      <i>Urbanisation of Ha Noi</i>
+    </div>
+    <div class="meta">
+      <span class="pill">👨‍🏫 Thầy Lâm</span>
+      <span class="pill">📖 Tiếng Anh 12</span>
+      <span class="pill">🏙️ Kỹ năng Đọc</span>
+    </div>
+    <div class="anon">🔒 Phiếu ẩn danh 100% – không hỏi tên, lớp hay mã sinh viên</div>
+  </header>
+
+  <div class="progress" aria-hidden="true">
+    <div class="bar"><i id="barFill"></i></div>
+    <div class="bar-t"><span id="barTxt">Bắt đầu nào! 🌱</span><span id="barPct">0%</span></div>
+  </div>
+
+  <form id="fb" novalidate>
+    <!-- 1 -->
+    <section class="sec" data-tip="Chọn 1 ô thôi nhé! 😊">
+      <div class="sec-h"><span class="num">1</span><h2>Bạn là…</h2></div>
+      <div class="card">
+        <div class="chips" id="roles">
+          <button type="button" class="chip role" data-v="Sinh viên Sư phạm Tiếng Anh" aria-pressed="false">🎓 Sinh viên Sư phạm Tiếng Anh</button>
+          <button type="button" class="chip role" data-v="Thầy cô dự giờ" aria-pressed="false">🧑‍🏫 Thầy cô dự giờ</button>
+          <button type="button" class="chip role" data-v="Khác" aria-pressed="false">🌼 Khác</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2 -->
+    <section class="sec" data-tip="Bài đọc về Hà Nội thế nào? Thả tim đi! 💖">
+      <div class="sec-h"><span class="num">2</span><h2>Về bài giảng mẫu</h2></div>
+      <div class="card">
+        <p class="q">Bạn chấm bài giảng mẫu mấy tim? <span class="req">*</span></p>
+        <div class="hearts" data-key="lesson"></div>
+      </div>
+      <div class="card">
+        <p class="q">Đánh giá nhanh từng phần <span class="hint">Chạm vào mặt cười phù hợp (không bắt buộc)</span></p>
+        <div class="legend"><span>😣 Chưa tốt</span><span>😐 Bình thường</span><span>🤩 Rất tốt</span></div>
+        <div id="critLesson"></div>
+      </div>
+      <div class="card" id="cardImpress">
+        <p class="q">3 điều bạn ấn tượng nhất về bài giảng mẫu <span class="req">*</span><span class="hint">Ít nhất 1 điều nhé</span></p>
+        <div class="three">
+          <label><span class="n">1</span><textarea name="impress1" rows="2" placeholder="VD: Phần lead-in bằng ảnh Hà Nội xưa và nay rất cuốn…"></textarea></label>
+          <label><span class="n">2</span><textarea name="impress2" rows="2" placeholder="Điều thứ hai…"></textarea></label>
+          <label><span class="n">3</span><textarea name="impress3" rows="2" placeholder="Điều thứ ba…"></textarea></label>
+        </div>
+      </div>
+      <div class="card" id="cardLearned">
+        <p class="q">Bạn học được những gì từ bài giảng mẫu? <span class="req">*</span></p>
+        <textarea name="learned" placeholder="Kỹ thuật dạy đọc, cách đặt câu hỏi, cách tổ chức hoạt động trước – trong – sau khi đọc…"></textarea>
+        <p class="q sub">Bạn muốn áp dụng điều gì khi đi thực tập? <span class="hint">Chọn bao nhiêu cũng được</span></p>
+        <div class="chips" id="applyChips"></div>
+      </div>
+    </section>
+
+
+    <!-- 3 -->
+    <section class="sec" data-tip="Lần sau bạn muốn gì? Cứ ước thoải mái! ✨">
+      <div class="sec-h"><span class="num">3</span><h2>Mong muốn cho các chương trình sau</h2></div>
+      <div class="card">
+        <p class="q">🎤 Bạn mong muốn gì ở các chương trình giảng mẫu sau?</p>
+        <div class="chips" id="wishLessonChips"></div>
+        <textarea class="sub" name="wishLesson" placeholder="Viết thêm mong muốn của bạn…"></textarea>
+      </div>
+      <div class="card">
+        <p class="q">🏫 Bạn mong muốn gì ở các buổi tập huấn công tác GVCN sau?</p>
+        <div class="chips" id="wishHrChips"></div>
+        <textarea class="sub" name="wishHomeroom" placeholder="Viết thêm mong muốn của bạn…"></textarea>
+      </div>
+    </section>
+
+    <!-- 4 -->
+    <section class="sec" data-tip="Sắp xong rồi! Cố lên! 💪">
+      <div class="sec-h"><span class="num">4</span><h2>Lời nhắn thêm</h2></div>
+      <div class="card">
+        <p class="q">Góp ý khác, câu hỏi hoặc lời nhắn gửi thầy Lâm</p>
+        <textarea name="other" placeholder="Bất cứ điều gì bạn muốn nói 💌"></textarea>
+      </div>
+    </section>
+
+    <button class="send" id="btnSend" type="submit">Gửi góp ý 💌</button>
+    <div class="err" id="err" role="alert"></div>
+    <p class="note">Phiếu không thu thập tên, email hay mã sinh viên. Cảm ơn bạn đã chia sẻ thật lòng!</p>
+  </form>
+</div>
+
+<div class="wrap hidden" id="thanksScreen">
+  <div class="hero thanks">
+    <svg viewBox="0 0 128 150" aria-hidden="true"><use href="#buddyArt"/></svg>
+    <h2>Cảm ơn bạn nhiều! 💚</h2>
+    <p>Góp ý của bạn đã được gửi tới thầy Lâm. Những chia sẻ này giúp các buổi giảng mẫu sau hay hơn nữa.</p>
+    <p id="queuedMsg" class="hidden" style="color:#8a5a00;font-weight:600">Mạng đang chập chờn – phiếu đã được giữ trên máy và sẽ tự gửi lại khi bạn mở trang này lần sau.</p>
+    <button class="ghost" id="btnAgain" type="button">Gửi thêm một phiếu khác</button>
+  </div>
+</div>
+
+<!-- Linh vật Mầm Xanh – tự vẽ -->
+<div class="buddy" aria-hidden="true">
+  <div class="bubble" id="bubble">Chào bạn! Mình là Mầm Xanh 🌱</div>
+  <svg viewBox="0 0 128 150"><use href="#buddyArt"/></svg>
+</div>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <g id="buddyArt">
+      <!-- đám mây -->
+      <g fill="#fff" stroke="#e9dcc0" stroke-width="2.5">
+        <ellipse cx="64" cy="128" rx="54" ry="16"/>
+        <circle cx="30" cy="120" r="16"/><circle cx="56" cy="112" r="20"/><circle cx="86" cy="114" r="18"/><circle cx="106" cy="124" r="12"/>
+      </g>
+      <ellipse cx="64" cy="130" rx="50" ry="12" fill="#fff"/>
+      <!-- mầm lá -->
+      <path d="M64 44 C64 34 64 30 64 24" stroke="#3f9a63" stroke-width="4" stroke-linecap="round" fill="none"/>
+      <path class="leafL" d="M63 30 C50 14 30 18 28 28 C40 38 56 36 63 30Z" fill="#7fcf9f" stroke="#3f9a63" stroke-width="2.5"/>
+      <path class="leafR" d="M65 28 C76 10 98 12 100 22 C90 34 72 34 65 28Z" fill="#a8e0b9" stroke="#3f9a63" stroke-width="2.5"/>
+      <!-- thân tròn -->
+      <ellipse cx="64" cy="80" rx="38" ry="36" fill="#bfe8c9" stroke="#3f9a63" stroke-width="3"/>
+      <ellipse cx="54" cy="62" rx="12" ry="7" fill="#fff" opacity=".55" transform="rotate(-20 54 62)"/>
+      <!-- mặt -->
+      <g class="eyes" fill="#243046"><ellipse cx="51" cy="76" rx="4.6" ry="6"/><ellipse cx="77" cy="76" rx="4.6" ry="6"/>
+        <circle cx="52.6" cy="73.5" r="1.7" fill="#fff"/><circle cx="78.6" cy="73.5" r="1.7" fill="#fff"/></g>
+      <ellipse cx="42" cy="88" rx="7" ry="4.5" fill="#ff9fb5" opacity=".75"/><ellipse cx="86" cy="88" rx="7" ry="4.5" fill="#ff9fb5" opacity=".75"/>
+      <path d="M57 87 Q64 95 71 87" stroke="#243046" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <!-- tay vẫy + bút chì -->
+      <path d="M28 88 Q16 82 18 70" stroke="#3f9a63" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <path d="M100 88 Q110 92 112 104" stroke="#3f9a63" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <g transform="rotate(28 112 100)"><rect x="108" y="86" width="8" height="26" rx="2" fill="#e2a93b" stroke="#a87418" stroke-width="1.5"/>
+        <path d="M108 112 L112 120 L116 112Z" fill="#f6d9a8" stroke="#a87418" stroke-width="1.5"/><rect x="108" y="84" width="8" height="5" rx="1.5" fill="#ff9fb5"/></g>
+    </g>
+  </defs>
+</svg>
+
+<script>
+(function () {
+  "use strict";
+  /* ===== CẤU HÌNH ===== */
+  var CFG = {
+    API_URL: "",
+    FORM_ID: "GM-ThayLam-U4-Urbanisation-Reading"
+  };
+  var TEST = /[?&](thu|test)=1/.test(location.search);
+  if (TEST) document.getElementById("testBar").classList.remove("hidden");
+
+  var CRIT_LESSON = [
+    ["c1", "Mục tiêu bài học rõ ràng, phù hợp với học sinh lớp 12"],
+    ["c2", "Hoạt động khởi động (lead-in) hấp dẫn, dẫn dắt vào chủ đề Urbanisation"],
+    ["c3", "Dạy từ vựng trước khi đọc hiệu quả, học sinh dễ nhớ"],
+    ["c4", "Nhiệm vụ đọc (đọc lướt, đọc tìm chi tiết, tìm ý chính) rõ ràng, có mục đích"],
+    ["c5", "Câu hỏi khai thác bài đọc giúp học sinh hiểu sâu và tư duy"],
+    ["c6", "Hoạt động sau đọc: liên hệ thực tế đô thị hoá, thảo luận sôi nổi"],
+    ["c7", "Hướng dẫn, ngôn ngữ lớp học và tác phong của giáo viên"],
+    ["c8", "Tương tác trong lớp và phân bổ thời gian hợp lý"]
+  ];
+  var APPLY = ["🖼️ Lead-in bằng hình ảnh / video", "🔤 Dạy từ vựng trước khi đọc", "⚡ Kỹ thuật đọc lướt – đọc tìm chi tiết", "❓ Câu hỏi đọc hiểu theo mức độ",
+    "🗺️ Sơ đồ tư duy / bảng tóm tắt bài đọc", "👥 Thảo luận nhóm sau đọc", "💻 Ứng dụng CNTT / AI", "🗣️ Giao nhiệm vụ & câu hỏi kiểm tra hiểu"];
+  var WISH_LESSON = ["🎧 Giảng mẫu kỹ năng Nghe / Nói", "📖 Giảng mẫu tiết Đọc", "🤖 Tích hợp CNTT & AI", "🧑‍🎓 Cho SV dạy thử & được góp ý",
+    "🎬 Xem – phân tích video tiết dạy", "📝 Hướng dẫn soạn kế hoạch bài dạy", "📊 Kiểm tra – đánh giá theo năng lực"];
+  var WISH_HR = ["🧩 Xử lý tình huống học sinh cá biệt", "👨‍👩‍👧 Làm việc với phụ huynh", "🎉 Tổ chức sinh hoạt lớp", "📚 Hồ sơ, sổ sách GVCN",
+    "💗 Tư vấn tâm lý học đường", "👂 Kỹ năng lắng nghe, giao tiếp với HS", "🛡️ Phòng chống bắt nạt học đường"];
+  var HEART_LBL = ["", "Cần cố gắng", "Tạm được", "Khá ổn", "Rất hay!", "Tuyệt vời! 🎉"];
+  var FACES = ["😣", "🙁", "😐", "🙂", "🤩"];
+
+  var state = { role: "", lesson: 0, homeroom: 0, scores: {}, apply: [], wishLesson: [], wishHomeroom: [] };
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+
+  /* ----- dựng các khối ----- */
+  $$(".hearts").forEach(function (box) {
+    var key = box.dataset.key, lbl = document.createElement("span");
+    lbl.className = "h-lbl";
+    for (var i = 1; i <= 5; i++) (function (v) {
+      var b = document.createElement("button");
+      b.type = "button"; b.className = "heart"; b.textContent = key === "lesson" ? "💚" : "💛"; b.setAttribute("aria-label", v + " tim");
+      b.onclick = function () {
+        state[key] = v;
+        $$(".heart", box).forEach(function (h, j) { h.classList.toggle("on", j < v); });
+        b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop");
+        lbl.textContent = HEART_LBL[v]; box.closest(".card").classList.remove("need");
+        say(v >= 4 ? "Yay! Cảm ơn bạn nha 🥰" : "Cảm ơn bạn đã thật lòng 🌱"); update();
+      };
+      box.appendChild(b);
+    })(i);
+    box.appendChild(lbl);
+  });
+  function crits(el, list) {
+    list.forEach(function (c) {
+      var row = document.createElement("div"); row.className = "crit";
+      row.innerHTML = '<div class="t"></div><div class="faces"></div>'; row.firstChild.textContent = c[1];
+      FACES.forEach(function (f, i) {
+        var b = document.createElement("button"); b.type = "button"; b.className = "face"; b.textContent = f; b.setAttribute("aria-label", (i + 1) + "/5");
+        b.onclick = function () { state.scores[c[0]] = i + 1; $$(".face", row).forEach(function (x, j) { x.classList.toggle("on", j === i); }); update(); };
+        row.lastChild.appendChild(b);
+      });
+      el.appendChild(row);
+    });
+  }
+  crits($("#critLesson"), CRIT_LESSON);
+  function chips(el, list, key) {
+    list.forEach(function (t) {
+      var b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = t; b.setAttribute("aria-pressed", "false");
+      b.onclick = function () {
+        var on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on));
+        var clean = t.replace(/^\S+\s/, "");
+        state[key] = on ? state[key].concat([clean]) : state[key].filter(function (x) { return x !== clean; }); update();
+      };
+      el.appendChild(b);
+    });
+  }
+  chips($("#applyChips"), APPLY, "apply"); chips($("#wishLessonChips"), WISH_LESSON, "wishLesson"); chips($("#wishHrChips"), WISH_HR, "wishHomeroom");
+  $$("#roles .chip").forEach(function (b) {
+    b.onclick = function () { $$("#roles .chip").forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); state.role = b.dataset.v; say("Rất vui được gặp bạn! 👋"); update(); };
+  });
+
+  /* ----- thanh tiến độ ----- */
+  function val(n) { return ($('[name="' + n + '"]').value || "").trim(); }
+  function update() {
+    var checks = [!!state.role, state.lesson > 0, Object.keys(state.scores).some(function (k) { return k[0] === "c"; }),
+      !!(val("impress1") || val("impress2") || val("impress3")), !!val("learned"), !!(val("wishLesson") || state.wishLesson.length), !!(val("wishHomeroom") || state.wishHomeroom.length)];
+    var pct = Math.round(checks.filter(Boolean).length / checks.length * 100);
+    $("#barFill").style.width = pct + "%"; $("#barPct").textContent = pct + "%";
+    $("#barTxt").textContent = pct === 0 ? "Bắt đầu nào! 🌱" : pct < 50 ? "Đang nảy mầm… 🌿" : pct < 100 ? "Sắp ra lá rồi! 🍀" : "Hoàn thành! Bấm gửi thôi 🌳";
+  }
+  $$("textarea").forEach(function (t) { t.addEventListener("input", function () { t.closest(".card").classList.remove("need"); update(); }); });
+
+  /* ----- linh vật nói chuyện ----- */
+  var bubble = $("#bubble"), tmr;
+  function say(t) { bubble.classList.add("swap"); clearTimeout(tmr); tmr = setTimeout(function () { bubble.textContent = t; bubble.classList.remove("swap"); }, 180); }
+  if ("IntersectionObserver" in window) {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) say(e.target.dataset.tip); }); }, { rootMargin: "-40% 0px -45% 0px" });
+    $$(".sec").forEach(function (s) { io.observe(s); });
+  }
+
+  /* ----- gửi ----- */
+  var QK = "gm_fb_queue2_" + CFG.FORM_ID;
+  function queue() { try { return JSON.parse(localStorage.getItem(QK)) || []; } catch (e) { return []; } }
+  function setQueue(q) { try { localStorage.setItem(QK, JSON.stringify(q)); } catch (e) {} }
+  function post(payload) {
+    return fetch(CFG.API_URL, { method: "POST", body: JSON.stringify(payload), headers: { "Content-Type": "text/plain;charset=utf-8" }, redirect: "follow" })
+      .then(function (r) { return r.text(); })
+      .then(function (t) { var j; try { j = JSON.parse(t); } catch (e) { throw new Error("net"); } if (!j.ok) throw new Error(j.error || "Lỗi máy chủ"); return j.data; });
+  }
+  function flush() {
+    var q = queue(); if (!q.length || !CFG.API_URL) return;
+    var p = q[0];
+    post(p).then(function () { setQueue(queue().slice(1)); flush(); }).catch(function () {});
+  }
+  flush();
+
+  $("#fb").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var miss = [];
+    if (!state.lesson) miss.push($(".hearts[data-key=lesson]").closest(".card"));
+    if (!(val("impress1") || val("impress2") || val("impress3"))) miss.push($("#cardImpress"));
+    if (!val("learned")) miss.push($("#cardLearned"));
+    if (miss.length) {
+      miss.forEach(function (c) { c.classList.add("need"); });
+      $("#err").textContent = "Bạn còn thiếu vài câu có dấu * nhé!";
+      miss[0].scrollIntoView({ behavior: "smooth", block: "center" });
+      miss[0].classList.remove("shake"); void miss[0].offsetWidth; miss[0].classList.add("shake");
+      say("Ơ, còn thiếu một chút kìa! 👀"); return;
+    }
+    $("#err").textContent = "";
+    var join = function (chs, txt) { return [chs.length ? "[Chọn] " + chs.join("; ") : "", txt].filter(String).join("\n"); };
+    var fb = { role: state.role, lesson: state.lesson, scores: state.scores, apply: state.apply,
+      impress1: val("impress1"), impress2: val("impress2"), impress3: val("impress3"), learned: val("learned"),
+      wishLesson: join(state.wishLesson, val("wishLesson")), wishHomeroom: join(state.wishHomeroom, val("wishHomeroom")), other: val("other") };
+    if (!CFG.API_URL) { $("#err").textContent = "Phiếu chưa được kết nối máy chủ – vui lòng báo thầy."; return; }
+    var payload = { action: "feedback_submit", formId: CFG.FORM_ID, test: TEST || undefined, feedback: fb };
+    var btn = $("#btnSend"); btn.disabled = true; btn.textContent = "Đang gửi… 🕊️";
+    post(payload).then(function () { done(false); }).catch(function (e) {
+      if (e.message !== "net" && !/Failed to fetch|NetworkError|Load failed/i.test(e.message)) {
+        btn.disabled = false; btn.textContent = "Gửi góp ý 💌"; $("#err").textContent = "Chưa gửi được: " + e.message; return;
+      }
+      setQueue(queue().concat([payload])); done(true);
+    });
+  });
+  function done(queued) {
+    $("#formScreen").classList.add("hidden"); $("#thanksScreen").classList.remove("hidden");
+    $("#queuedMsg").classList.toggle("hidden", !queued); $(".buddy").classList.add("hidden");
+    window.scrollTo(0, 0);
+    var em = ["🌱", "💚", "🍀", "✨", "💛", "🌼", "🎉"];
+    for (var i = 0; i < 40; i++) {
+      var s = document.createElement("span"); s.className = "confetti"; s.textContent = em[i % em.length];
+      s.style.left = Math.random() * 100 + "vw"; s.style.animationDuration = 2.5 + Math.random() * 2.5 + "s"; s.style.animationDelay = Math.random() * 1.2 + "s";
+      document.body.appendChild(s); setTimeout(function (x) { x.remove(); }.bind(null, s), 6500);
+    }
+  }
+  $("#btnAgain").onclick = function () { location.reload(); };
+  update();
+})();
+</script>
+</body>
+</html>
