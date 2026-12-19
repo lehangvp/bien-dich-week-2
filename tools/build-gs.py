@@ -55,7 +55,7 @@ def build_vocab(src, app_id, title, name, folder, pass_mark, max_leaves):
         + json.dumps(vexam, ensure_ascii=False, indent=1) + ";\n", encoding="utf-8")
 
 # ---------- LUYỆN TẬP nhiều dạng bài (thẻ, ghép cặp, trắc nghiệm, đúng/sai, điền từ, viết, sắp xếp) ----------
-VER = "15"
+VER = "16"
 def is_en(x): return not re.search(r"[àáảãạăắằẳẵặâấầẩẫậèéẻẽẹêếềểễệìíỉĩịòóỏõọôốồổỗộơớờởỡợùúủũụưứừửữựỳýỷỹỵđ]", x, re.I)
 def practice_from_test(src):
     spec = importlib.util.spec_from_file_location("p" + str(abs(hash(src))), root / src)
